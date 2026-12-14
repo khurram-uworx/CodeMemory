@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
@@ -31,17 +31,17 @@
 
   <ItemGroup>
     <PackageReference Include="Memori" Version="0.3.0" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
-    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="10.10.0" />
-    <PackageReference Include="Microsoft.Extensions.VectorData.Abstractions" Version="10.10.0" />
-    <PackageReference Include="ModelContextProtocol" Version="2.2.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
+    <PackageReference Include="Microsoft.Extensions.VectorData.Abstractions" Version="11.1.0" />
+    <PackageReference Include="ModelContextProtocol" Version="2.4.1" />
     <PackageReference Include="SqlParserCS" Version="0.6.5" />
-    <PackageReference Include="System.Numerics.Tensors" Version="10.0.12" />
+    <PackageReference Include="System.Numerics.Tensors" Version="11.0.1" />
     <PackageReference Include="TreeSitter.DotNet" Version="1.3.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.401" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.101" PrivateAssets="All" />
   </ItemGroup>
 
   <ItemGroup>
