@@ -10,7 +10,7 @@
 From your terminal run:
 
 ```bash
-npx -y @uworx/code-memory@0.7.0 --help
+npx -y @uworx/code-memory@0.7.1 --help
 ```
 
 It should download the native binary when needed and print usage info and exit. You can then proceed to configure your MCP client (VS Code, Cursor, Claude Desktop, etc.) to use the `code-memory` MCP server as described below.
@@ -24,7 +24,7 @@ Configure the MCP server in your client (VS Code, Cursor, Claude Desktop, etc.) 
   "mcpServers": {
     "code-memory": {
       "command": "npx",
-      "args": ["-y", "@uworx/code-memory@0.7.0"]
+      "args": ["-y", "@uworx/code-memory@0.7.1"]
     }
   }
 }
@@ -39,7 +39,7 @@ This indexes the current working directory. To index a different folder, pass `-
   "mcpServers": {
     "code-memory": {
       "command": "npx",
-      "args": ["-y", "@uworx/code-memory@0.7.0", "--repo", "/path/to/your/project"]
+      "args": ["-y", "@uworx/code-memory@0.7.1", "--repo", "/path/to/your/project"]
     }
   }
 }
@@ -115,3 +115,4 @@ Full documentation: [github.com/khurram-uworx/CodeMemory](https://github.com/khu
 ## License
 
 MIT
+

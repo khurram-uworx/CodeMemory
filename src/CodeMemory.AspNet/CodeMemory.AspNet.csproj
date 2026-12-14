@@ -26,9 +26,9 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.7.0</Version>
-    <FileVersion>0.7.0.0</FileVersion>
-    <InformationalVersion>0.7.0</InformationalVersion>
+    <Version>0.7.1</Version>
+    <FileVersion>0.7.1.0</FileVersion>
+    <InformationalVersion>0.7.1</InformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>

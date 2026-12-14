@@ -1,7 +1,7 @@
 {
   "name": "@uworx/code-memory",
-  "version": "0.7.0",
-  "description": "Repository intelligence substrate — a persistent, queryable semantic memory layer for codebases, exposed via the Model Context Protocol (MCP).",
+  "version": "0.7.1",
+  "description": "Repository intelligence substrate - a persistent, queryable semantic memory layer for codebases, exposed via the Model Context Protocol (MCP).",
   "bin": {
     "code-memory": "bin/code-memory.js"
   },
