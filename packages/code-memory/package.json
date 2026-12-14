@@ -5,9 +5,7 @@
   "bin": {
     "code-memory": "bin/code-memory.js"
   },
-  "scripts": {
-    "postinstall": "node download-binary.js"
-  },
+  "scripts": {},
   "dependencies": {
     "adm-zip": "^0.5.16"
   },
@@ -33,6 +31,7 @@
   },
   "files": [
     "bin/code-memory.js",
+    "check-update.js",
     "download-binary.js",
     "package.json",
     "README.md"
