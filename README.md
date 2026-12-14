@@ -96,7 +96,7 @@ Each repo gets its own MCP endpoint at `http://localhost:4792/api/mcp/{repoName}
 
 ## Requirements
 
-- .NET 10 SDK or newer
+- .NET 11 SDK or newer
 
 ## Learn More
 

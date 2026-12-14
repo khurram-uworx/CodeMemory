@@ -28,7 +28,7 @@ Long-term division of concerns:
 - `Microsoft.Extensions.AI` abstractions (`IEmbeddingGenerator<string, Embedding<float>>`, `IChatClient`)
 - `Microsoft.Extensions.VectorData` abstractions
 - `System.Numerics.Tensors` for L2 normalization
-- `.NET 10` target framework
+- `.NET 11` target framework
 - `.editorconfig`, coding conventions, project layout patterns
 
 ### Already moved (completed)
