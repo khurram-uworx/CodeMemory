@@ -52,7 +52,7 @@ This triggers the **Release** GitHub Action (`.github/workflows/cd.yml`) which:
 Verify the release exists at:
 `https://github.com/khurram-uworx/CodeMemory/releases/tag/v1.1.0`
 
-The NPM postinstall script downloads from:
+The launcher downloads the matching binary from:
 `https://github.com/khurram-uworx/CodeMemory/releases/download/v1.1.0/code-memory-win-x64.zip`
 
 ### 5. Publish the NPM package
@@ -62,7 +62,7 @@ cd packages/code-memory
 npm publish
 ```
 
-> The NPM package must be published **after** the GitHub Release exists, because its `postinstall` script downloads the binary from the release.
+> The NPM package must be published **after** the GitHub Release exists, because the launcher downloads the binary from the release on first run.
 
 ### 6. Verify
 
@@ -77,3 +77,4 @@ npx @uworx/code-memory --repo /some/project
 - **Version alignment**: The git tag (`v1.1.0`) and NPM version (`1.1.0`) must match (tag has `v` prefix, NPM does not).
 - **`@uworx` scope**: Requires `--access public` when publishing (set in `publishConfig`).
 - **Platform support matrix**: Add new RIDs to the build matrix in `cd.yml` and the `ridMap` in `download-binary.js`.
+
