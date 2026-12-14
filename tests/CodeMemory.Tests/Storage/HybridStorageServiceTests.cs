@@ -134,7 +134,7 @@ public sealed class HybridStorageServiceTests
         await storage.InitializeAsync();
 
         var wrongEmbedding = new float[TestConstants.EmbeddingDimension - 1];
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await storage.StoreChunksAsync([
                 new ChunkRecord
                 {
@@ -386,7 +386,7 @@ public sealed class HybridStorageServiceTests
 
         await storage.ClearAllAsync();
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await storage.GetSymbolAsync("symbol-1"));
         Assert.That(ex!.Message, Does.Contain("not initialized"));
 

@@ -216,7 +216,7 @@ public sealed class StorageServiceTests : BaseServicesTests
         (var repoRoot, var dbPath) = GetTempDbPath();
         var storage = CreateStorage(repoRoot, dbPath);
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await storage.StoreSymbolsAsync([]));
         Assert.That(ex!.Message, Does.Contain("not initialized"));
     }
@@ -227,7 +227,7 @@ public sealed class StorageServiceTests : BaseServicesTests
         (var repoRoot, var dbPath) = GetTempDbPath();
         var storage = CreateStorage(repoRoot, dbPath);
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await storage.StoreChunksAsync([]));
         Assert.That(ex!.Message, Does.Contain("not initialized"));
     }
@@ -238,7 +238,7 @@ public sealed class StorageServiceTests : BaseServicesTests
         (var repoRoot, var dbPath) = GetTempDbPath();
         var storage = CreateStorage(repoRoot, dbPath);
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await storage.StoreRelationshipsAsync([]));
         Assert.That(ex!.Message, Does.Contain("not initialized"));
     }
@@ -249,7 +249,7 @@ public sealed class StorageServiceTests : BaseServicesTests
         (var repoRoot, var dbPath) = GetTempDbPath();
         var storage = CreateStorage(repoRoot, dbPath);
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await storage.GetSymbolAsync("test"));
         Assert.That(ex!.Message, Does.Contain("not initialized"));
     }
@@ -260,7 +260,7 @@ public sealed class StorageServiceTests : BaseServicesTests
         (var repoRoot, var dbPath) = GetTempDbPath();
         var storage = CreateStorage(repoRoot, dbPath);
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await storage.GetChunkAsync("test"));
         Assert.That(ex!.Message, Does.Contain("not initialized"));
     }
@@ -271,7 +271,7 @@ public sealed class StorageServiceTests : BaseServicesTests
         (var repoRoot, var dbPath) = GetTempDbPath();
         var storage = CreateStorage(repoRoot, dbPath);
 
-        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await storage.GetRelationshipAsync("test"));
         Assert.That(ex!.Message, Does.Contain("not initialized"));
     }
@@ -636,7 +636,7 @@ public sealed class StorageServiceTests : BaseServicesTests
         var cts = new CancellationTokenSource();
         cts.Cancel();
 
-        var ex = Assert.CatchAsync(async () =>
+        var ex = await Assert.CatchAsync(async () =>
             await storage.GetSymbolAsync("test", cts.Token));
         Assert.That(ex, Is.InstanceOf<OperationCanceledException>());
     }

@@ -6,7 +6,7 @@ volumes:
 
 services:
   aspire-dashboard:
-    image: mcr.microsoft.com/dotnet/aspire-dashboard:13.3
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:13.6
     ports:
       - "18888:18888"   # Dashboard UI
       - "4317:18889"    # OTLP gRPC endpoint
@@ -14,7 +14,7 @@ services:
       DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
 
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg19
     environment:
       POSTGRES_USER: codememory
       POSTGRES_PASSWORD: codememory

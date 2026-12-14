@@ -72,6 +72,6 @@ public sealed class StorageServiceClearAllTests
     public async Task ClearAllAsync_WhenNotInitialized_Throws()
     {
         var storage = CreateInMemoryStorage();
-        Assert.ThrowsAsync<InvalidOperationException>(() => storage.ClearAllAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => storage.ClearAllAsync());
     }
 }
