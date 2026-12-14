@@ -228,4 +228,27 @@ public sealed class TreeSitterParserTests
             File.Delete(path);
         }
     }
+
+    [Test]
+    public async Task ParseAsync_WithKotlinFile_ReturnsParseResultWithTsTree()
+    {
+        Assume.That(isTreeSitterAvailable(), "Tree-sitter native libraries not available");
+
+        var parser = new TreeSitterParser(NullLogger<TreeSitterParser>.Instance);
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.kt");
+        try
+        {
+            await File.WriteAllTextAsync(path, "package demo\n\nclass Greeter(val name: String) {\n    fun greet(): String = name\n}\n");
+
+            var result = await parser.ParseAsync(path);
+
+            Assume.That(result, Is.Not.Null, "Kotlin tree-sitter grammar not available");
+            Assert.That(result!.TsTree, Is.Not.Null);
+            Assert.That(result.Language, Is.EqualTo(Language.Kotlin));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }

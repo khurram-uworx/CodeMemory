@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using System.Runtime.InteropServices;
 using TreeSitter;
 
 namespace CodeMemory.Indexing.Parsing;
@@ -17,6 +18,58 @@ public sealed class TreeSitterParser : ILanguageParser
         [Language.Cpp] = new TreeSitter.Language("Cpp"),
         [Language.HTML] = new TreeSitter.Language("HTML"),
     };
+
+    static readonly Lazy<TreeSitter.Language?> kotlinLanguage = new(tryLoadKotlinLanguage);
+
+    static TreeSitter.Language? tryLoadKotlinLanguage()
+    {
+        try
+        {
+            return new TreeSitter.Language("Kotlin");
+        }
+        catch
+        {
+        }
+
+        foreach (var candidate in getKotlinLibraryCandidates())
+        {
+            if (!File.Exists(candidate))
+                continue;
+
+            try
+            {
+                return new TreeSitter.Language(candidate, "tree_sitter_kotlin");
+            }
+            catch
+            {
+            }
+        }
+
+        return null;
+    }
+
+    static IEnumerable<string> getKotlinLibraryCandidates()
+    {
+        var baseDir = AppContext.BaseDirectory;
+        var fileName = OperatingSystem.IsWindows() ? "tree-sitter-kotlin.dll"
+            : OperatingSystem.IsMacOS() ? "libtree-sitter-kotlin.dylib"
+            : "libtree-sitter-kotlin.so";
+
+        yield return Path.Combine(baseDir, fileName);
+
+        var rid = getRuntimeRid();
+        if (!string.IsNullOrEmpty(rid))
+            yield return Path.Combine(baseDir, "runtimes", rid, "native", fileName);
+    }
+
+    static string getRuntimeRid()
+    {
+        var arch = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+        if (OperatingSystem.IsWindows()) return $"win-{arch}";
+        if (OperatingSystem.IsMacOS()) return $"osx-{arch}";
+        if (OperatingSystem.IsLinux()) return $"linux-{arch}";
+        return string.Empty;
+    }
 
     readonly ILogger<TreeSitterParser> logger;
 
@@ -40,12 +93,22 @@ public sealed class TreeSitterParser : ILanguageParser
         if (lang == Parsing.Language.Unknown)
             return null;
 
-        if (!languageMap.TryGetValue(lang, out var tsLanguage))
+        TreeSitter.Language? tsLanguage;
+        if (lang == Language.Kotlin)
+        {
+            tsLanguage = kotlinLanguage.Value;
+            if (tsLanguage == null)
+            {
+                logger.LogWarning("Kotlin tree-sitter grammar is not available. Skipping: {FilePath}", filePath);
+                return null;
+            }
+        }
+        else if (!languageMap.TryGetValue(lang, out tsLanguage))
             return null;
 
         try
         {
-            using var parser = new Parser(tsLanguage);
+            using var parser = new Parser(tsLanguage!);
             var tree = parser.Parse(text);
             if (tree == null)
             {
