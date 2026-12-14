@@ -669,4 +669,43 @@ public sealed class TreeSitterSymbolExtractorTests
         Assert.That(cls, Is.Not.Null);
         Assert.That(cls!.FullName, Is.EqualTo("Legacy.OldWorker"));
     }
+
+    [Test]
+    public async Task Extract_Kotlin_ContainsClassFunctionProperty()
+    {
+        Assume.That(IsTreeSitterAvailable(), "Tree-sitter native libraries not available");
+        var code = """
+            package com.example.demo
+
+            class Greeter(val name: String) {
+                fun greet(prefix: String): String {
+                    return prefix + name
+                }
+            }
+
+            fun topLevel(): Int = 1
+            """;
+
+        var parser = new TreeSitterParser(NullLogger<TreeSitterParser>.Instance);
+        var extractor = new TreeSitterSymbolExtractor(NullLogger<TreeSitterSymbolExtractor>.Instance);
+        var path = Path.Combine(tempDir, $"{Guid.NewGuid()}.kt");
+        try
+        {
+            await File.WriteAllTextAsync(path, code);
+            var result = await parser.ParseAsync(path);
+            Assume.That(result, Is.Not.Null, "Kotlin tree-sitter grammar not available");
+            var symbols = extractor.Extract(result!, path);
+
+            Assert.That(symbols.Any(s => s.Name == "Greeter" && s.Kind == CodeSymbolKind.Class), Is.True);
+            var method = symbols.FirstOrDefault(s => s.Name.StartsWith("greet"));
+            Assert.That(method, Is.Not.Null);
+            Assert.That(method!.Kind, Is.EqualTo(CodeSymbolKind.Method));
+            Assert.That(method.FullName, Does.StartWith("com.example.demo.Greeter.greet"));
+            Assert.That(symbols.Any(s => s.Name.StartsWith("topLevel") && s.Kind == CodeSymbolKind.Function), Is.True);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }

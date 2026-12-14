@@ -13,6 +13,7 @@ public enum Language
     C,
     Cpp,
     HTML,
+    Kotlin,
     Text,
 }
 
@@ -39,6 +40,8 @@ public static class LanguageDetector
         [".hxx"] = Language.Cpp,
         [".html"] = Language.HTML,
         [".htm"] = Language.HTML,
+        [".kt"] = Language.Kotlin,
+        [".kts"] = Language.Kotlin,
         [".txt"] = Language.Text,
         [".md"] = Language.Text,
     };

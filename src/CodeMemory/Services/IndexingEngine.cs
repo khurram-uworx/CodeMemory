@@ -118,6 +118,7 @@ public sealed class IndexingEngine
             [Language.C] = tsParser,
             [Language.Cpp] = tsParser,
             [Language.HTML] = tsParser,
+            [Language.Kotlin] = tsParser,
         };
         extractors = new Dictionary<Language, (ISymbolExtractor, IRelationshipExtractor)>
         {
@@ -131,6 +132,7 @@ public sealed class IndexingEngine
             [Language.C] = (tsExtractor, tsRelationshipExtractor),
             [Language.Cpp] = (tsExtractor, tsRelationshipExtractor),
             [Language.HTML] = (tsExtractor, tsRelationshipExtractor),
+            [Language.Kotlin] = (tsExtractor, tsRelationshipExtractor),
         };
         this.chunker = chunker;
         this.storage = storage;

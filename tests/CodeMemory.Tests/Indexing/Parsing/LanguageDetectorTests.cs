@@ -65,6 +65,14 @@ public sealed class LanguageDetectorTests
         Assert.That(result, Is.EqualTo(Language.Rust));
     }
 
+    [TestCase("foo.kt", Language.Kotlin)]
+    [TestCase("foo.kts", Language.Kotlin)]
+    public void Detect_WithKotlinExtension_ReturnsKotlin(string path, Language expected)
+    {
+        var result = LanguageDetector.Detect(path);
+        Assert.That(result, Is.EqualTo(expected));
+    }
+
     [TestCase("foo.html")]
     [TestCase("foo.htm")]
     public void Detect_WithHtmlExtension_ReturnsHtml(string path)

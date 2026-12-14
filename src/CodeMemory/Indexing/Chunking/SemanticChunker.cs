@@ -35,6 +35,7 @@ public sealed class SemanticChunker
         [Language.Rust] = new[] { "use ", "pub ", "mod " },
         [Language.C] = new[] { "#include", "#define", "#pragma" },
         [Language.Cpp] = new[] { "#include", "#define", "#pragma" },
+        [Language.Kotlin] = new[] { "import ", "package " },
     };
 
     static string extractFileContext(string[] fileLines, Language language)

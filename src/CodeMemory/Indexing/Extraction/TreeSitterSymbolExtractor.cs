@@ -1,5 +1,6 @@
 using CodeMemory.Indexing.Parsing;
 using Microsoft.Extensions.Logging;
+using System.Runtime.InteropServices;
 using TreeSitter;
 
 namespace CodeMemory.Indexing.Extraction;
@@ -16,7 +17,7 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
         var parts = new List<string>();
         var current = node.Parent;
 
-        while (current != default && current.Type != "program")
+        while (current != default && current.Type is not ("program" or "source_file"))
         {
             if (classLikeTypes.Contains(current.Type)
                 || namespaceLikeTypes.Contains(current.Type)
@@ -30,10 +31,10 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
             current = current.Parent;
         }
 
-        // Java: package_declaration is a program-level sibling of the class (never
-        // an ancestor), so it can't be picked up by the walk above. TypeScript
-        // namespaces (internal_module etc.) are covered by namespaceLikeTypes.
-        if (current != default && current.Type == "program")
+        // Java/Kotlin: package declaration is a program/source-file level sibling
+        // of the class (never an ancestor), so it can't be picked up by the walk above.
+        // TypeScript namespaces (internal_module etc.) are covered by namespaceLikeTypes.
+        if (current != default && current.Type is "program" or "source_file")
         {
             var packageName = getProgramScopeName(current);
             if (packageName != null)
@@ -57,11 +58,11 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
     {
         foreach (var child in program.NamedChildren)
         {
-            if (child.Type != "package_declaration")
+            if (child.Type is not ("package_declaration" or "package_header"))
                 continue;
 
-            // Grammar versions vary: prefer the package's last named child (the
-            // scoped_identifier "a.b.c"); fall back to stripping the keyword and ';'.
+            // Java: prefer the package's last named child (scoped_identifier "a.b.c").
+            // Kotlin: package_header contains an identifier node with dotted text.
             var pkg = child.NamedChildren.LastOrDefault();
             if (pkg != default && !string.IsNullOrWhiteSpace(pkg.Text))
                 return pkg.Text.Trim();
@@ -83,9 +84,12 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
     {
         var paramNames = new List<string>();
         var paramsField = node.Fields.FirstOrDefault(f => f.Key == "parameters");
+        var paramsNode = paramsField.Key != null
+            ? paramsField.Value
+            : node.NamedChildren.FirstOrDefault(c => c.Type is "function_value_parameters" or "formal_parameters" or "value_parameters" or "parameters");
 
-        if (paramsField.Key != null)
-            foreach (var param in paramsField.Value.NamedChildren)
+        if (paramsNode != default)
+            foreach (var param in paramsNode.NamedChildren)
             {
                 var typeField = param.Fields.FirstOrDefault(f => f.Key == "type");
                 var typeName = param.Type == "identifier" ? "" : "var";
@@ -95,11 +99,18 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
                     var typeNode = typeField.Value;
                     typeName = typeNode.Text;
                 }
+                else
+                {
+                    var typeChild = param.NamedChildren.FirstOrDefault(c =>
+                        c.Type is "user_type" or "type_identifier" or "predefined_type" or "type_annotation" or "nullable_type");
+                    if (typeChild != default)
+                        typeName = typeChild.Text;
+                }
 
                 var nameField = param.Fields.FirstOrDefault(f => f.Key == "name");
                 var paramName = nameField.Key != null ? nameField.Value.Text
                     : param.Type == "identifier" ? param.Text
-                    : "";
+                    : param.NamedChildren.FirstOrDefault(c => c.Type is "simple_identifier" or "identifier" or "pattern")?.Text ?? "";
 
                 if (string.IsNullOrEmpty(typeName))
                     paramNames.Add(paramName);
@@ -116,6 +127,12 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
 
         if (nameField.Key != null)
             return nameField.Value.Text;
+
+        foreach (var child in node.NamedChildren)
+        {
+            if (child.Type is "type_identifier" or "simple_identifier" or "identifier" or "name")
+                return child.Text;
+        }
 
         return null;
     }
@@ -243,6 +260,7 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
             Parsing.Language.Rust => new LanguageConfig(rustLanguage, rustQuery, rustKindMap),
             Parsing.Language.C => new LanguageConfig(cLanguage, cQuery, cKindMap),
             Parsing.Language.Cpp => new LanguageConfig(cppLanguage, cppQuery, cppKindMap),
+            Parsing.Language.Kotlin => kotlinLanguage.Value is { } kl ? new LanguageConfig(kl, kotlinQuery, kotlinKindMap) : null,
             Parsing.Language.HTML => null,
             _ => null,
         };
@@ -255,6 +273,41 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
     static readonly TreeSitter.Language rustLanguage = new("Rust");
     static readonly TreeSitter.Language cLanguage = new("C");
     static readonly TreeSitter.Language cppLanguage = new("Cpp");
+    static readonly Lazy<TreeSitter.Language?> kotlinLanguage = new(tryLoadKotlinLanguage);
+
+    static TreeSitter.Language? tryLoadKotlinLanguage()
+    {
+        try { return new TreeSitter.Language("Kotlin"); } catch { }
+
+        foreach (var candidate in getKotlinLibraryCandidates())
+        {
+            if (!File.Exists(candidate))
+                continue;
+
+            try { return new TreeSitter.Language(candidate, "tree_sitter_kotlin"); } catch { }
+        }
+
+        return null;
+    }
+
+    static IEnumerable<string> getKotlinLibraryCandidates()
+    {
+        var baseDir = AppContext.BaseDirectory;
+        var fileName = OperatingSystem.IsWindows() ? "tree-sitter-kotlin.dll"
+            : OperatingSystem.IsMacOS() ? "libtree-sitter-kotlin.dylib"
+            : "libtree-sitter-kotlin.so";
+
+        yield return Path.Combine(baseDir, fileName);
+
+        var arch = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+        var rid = OperatingSystem.IsWindows() ? $"win-{arch}"
+            : OperatingSystem.IsMacOS() ? $"osx-{arch}"
+            : OperatingSystem.IsLinux() ? $"linux-{arch}"
+            : string.Empty;
+
+        if (!string.IsNullOrEmpty(rid))
+            yield return Path.Combine(baseDir, "runtimes", rid, "native", fileName);
+    }
 
     static readonly string tsQuery = string.Join(" ",
         "(class_declaration name: (_) @name) @node",
@@ -337,6 +390,14 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
         "(declaration declarator: (array_declarator declarator: (identifier) @name)) @node"
     );
 
+    static readonly string kotlinQuery = string.Join(" ",
+        "(class_declaration (type_identifier) @name) @node",
+        "(object_declaration (type_identifier) @name) @node",
+        "(function_declaration (simple_identifier) @name) @node",
+        "(property_declaration (variable_declaration (simple_identifier) @name)) @node",
+        "(type_alias (type_identifier) @name) @node"
+    );
+
     static readonly HashSet<string> methodLikeTypes = new(StringComparer.Ordinal)
     {
         "method_definition", "method_signature", "abstract_method_signature",
@@ -353,6 +414,7 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
         "class_definition", "struct_item", "trait_item", "enum_item", "impl_item",
         "class_specifier", "struct_specifier", "enum_specifier",
         "namespace_definition",
+        "object_declaration", "companion_object",
     };
 
     static readonly HashSet<string> variableDeclTypes = new(StringComparer.Ordinal)
@@ -448,15 +510,25 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
         ["alias_declaration"] = CodeSymbolKind.TypeAlias,
     };
 
+    static readonly Dictionary<string, CodeSymbolKind> kotlinKindMap = new(StringComparer.Ordinal)
+    {
+        ["class_declaration"] = CodeSymbolKind.Class,
+        ["object_declaration"] = CodeSymbolKind.Class,
+        ["function_declaration"] = CodeSymbolKind.Function,
+        ["property_declaration"] = CodeSymbolKind.Property,
+        ["type_alias"] = CodeSymbolKind.TypeAlias,
+    };
+
     static bool isInsideClass(Node node)
     {
         var current = node.Parent;
         while (current != default)
         {
             if (current.Type is "class_definition" or "impl_item"
-                or "class_specifier" or "struct_specifier")
+                or "class_specifier" or "struct_specifier"
+                or "class_declaration" or "object_declaration" or "companion_object")
                 return true;
-            if (current.Type is "program" or "module" or "translation_unit")
+            if (current.Type is "program" or "module" or "translation_unit" or "source_file")
                 return false;
             current = current.Parent;
         }
@@ -521,6 +593,18 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
         // Rust: reclassify function_item inside impl_item as Method
         if (nodeType == "function_item" && isInsideClass(node))
             kind = CodeSymbolKind.Method;
+
+        // Kotlin: reclassify function_declaration inside class/object as Method
+        if (nodeType == "function_declaration" && isInsideClass(node))
+            kind = CodeSymbolKind.Method;
+
+        if (nodeType == "class_declaration" && language == Parsing.Language.Kotlin)
+        {
+            if (node.NamedChildren.Any(c => c.Type == "enum_class_body"))
+                kind = CodeSymbolKind.Enum;
+            else if (node.Text?.TrimStart().StartsWith("interface ", StringComparison.Ordinal) == true)
+                kind = CodeSymbolKind.Interface;
+        }
 
         var name = nameNode.Text;
         var lineRange = new LineRange(

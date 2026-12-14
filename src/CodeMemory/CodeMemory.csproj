@@ -49,6 +49,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="runtimes\**\native\tree-sitter-kotlin.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Pack>true</Pack>
+      <PackagePath>runtimes/%(RecursiveDir)native</PackagePath>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="CodeMemory.Tests" />
   </ItemGroup>
 
