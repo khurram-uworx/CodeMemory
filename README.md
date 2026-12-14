@@ -3,14 +3,20 @@
 > Local-first repository intelligence engine exposed via the Model Context Protocol (MCP).
 > Build a persistent semantic memory layer over any codebase.
 
-CodeMemory transforms repositories into queryable intelligence — extracting symbols, relationships, and semantic understanding — and exposing it through MCP tools designed for AI coding agents.
+CodeMemory transforms repositories into queryable intelligence - extracting symbols, relationships, and semantic understanding - and exposing it through MCP tools designed for AI coding agents.
+
+What's new in 0.7.1:
+- **Kotlin language indexing support** - symbol extraction and indexing for Kotlin source files (#147)
+- **More accurate call graphs** - skip unresolved-receiver call edges to avoid false call links (#146)
+- **Faster MCP cold start** - avoid postinstall binary download blocking MCP startup, with version pinning and cold-start guidance (#145, #150)
+- **Dependency & container refresh** - NuGet/runtime dependency upgrades and Dockerfile/docker-compose updates (#148)
 
 What's new in 0.7:
-- **SQL JOINs at index scale** — INNER/LEFT/RIGHT/FULL OUTER equi-joins run on a hash fast path; oversized non-equi joins fail fast with a diagnostic instead of hanging
-- **Schema-first SQL diagnostics** — `sql_query` validates columns before executing, so unknown identifiers fail fast with the available columns and correction hints
-- **Sharper symbol & relationship resolution** — qualified package/namespace names (Java/TS), receiver-type resolution, signature-insensitive lookups with suggestions
-- **MCP tool diagnostics** — typed `find_related_code` results, explicit not-found messages for trace/impact, and a `codeOnly` filter for semantic search
-- **Git-compliant ignore handling** — nested `.gitignore` files honored at any depth with git-ordered semantics; `rescan_repository` accepts one-shot `excludePatterns`
+- **SQL JOINs at index scale** - INNER/LEFT/RIGHT/FULL OUTER equi-joins run on a hash fast path; oversized non-equi joins fail fast with a diagnostic instead of hanging
+- **Schema-first SQL diagnostics** - `sql_query` validates columns before executing, so unknown identifiers fail fast with the available columns and correction hints
+- **Sharper symbol & relationship resolution** - qualified package/namespace names (Java/TS), receiver-type resolution, signature-insensitive lookups with suggestions
+- **MCP tool diagnostics** - typed `find_related_code` results, explicit not-found messages for trace/impact, and a `codeOnly` filter for semantic search
+- **Git-compliant ignore handling** - nested `.gitignore` files honored at any depth with git-ordered semantics; `rescan_repository` accepts one-shot `excludePatterns`
 
 What's new in 0.6:
 - **OpenTelemetry metrics & monitoring** — Prometheus scraping, Grafana dashboards, Aspire Dashboard, Docker Compose monitoring stack
