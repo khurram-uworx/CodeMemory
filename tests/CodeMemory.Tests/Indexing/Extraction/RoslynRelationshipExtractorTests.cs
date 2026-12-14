@@ -173,4 +173,25 @@ public sealed class RoslynRelationshipExtractorTests
 
         Assert.That(relationships.Count, Is.GreaterThanOrEqualTo(6));
     }
+
+    [Test]
+    public void ExtractRelationships_MemberAccess_UnresolvedReceiverType_SkipsCallEdge()
+    {
+        var code = """
+            namespace Test;
+            public class ExcelUploadServiceTest { private void CreateRow() { } }
+            public class ReportExporter {
+                public void WriteRow(object sheet) {
+                    sheet.CreateRow();
+                }
+            }
+            """;
+        var tree = CSharpSyntaxTree.ParseText(code, path: "Test.cs");
+        var symbols = extractSymbols(tree, "Test.cs");
+        var extractor = new RoslynRelationshipExtractor(NullLogger<RoslynRelationshipExtractor>.Instance);
+        var relationships = extractor.ExtractRelationships(tree, symbols, "Test.cs");
+
+        // Receiver is typed as object (primitive/unresolvable) -> must not bind to unrelated CreateRow() (#146).
+        Assert.That(relationships.Any(r => r.RelationshipType == "Calls"), Is.False);
+    }
 }

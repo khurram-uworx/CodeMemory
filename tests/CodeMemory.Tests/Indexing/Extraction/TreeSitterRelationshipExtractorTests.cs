@@ -552,4 +552,60 @@ public sealed class TreeSitterRelationshipExtractorTests
         Assert.That(relationships.Any(r =>
             r.TargetSymbolId?.Contains("HasName.name", StringComparison.Ordinal) == true), Is.False);
     }
+
+    [Test]
+    public async Task ExtractRelationships_JavaUnresolvedReceiverType_SkipsCallEdge()
+    {
+        Assume.That(isTreeSitterAvailable(), "Tree-sitter native libraries not available");
+        var consumer = await extractFromCode("""
+            package com.example.app;
+
+            public class ReportExporter {
+                public void writeRow(Sheet sheet) {
+                    sheet.createRow();
+                }
+            }
+            """, ".java");
+        // POI Sheet is NOT in the index (external type). Only an unrelated createRow exists.
+        var testHelper = await extractFromCode("""
+            package com.example.tests;
+
+            public class ExcelUploadServiceTest {
+                private void createRow() {}
+            }
+            """, ".java");
+
+        var allSymbols = consumer.Symbols.Concat(testHelper.Symbols).ToList();
+        var extractor = new TreeSitterRelationshipExtractor(NullLogger<TreeSitterRelationshipExtractor>.Instance);
+        var relationships = extractor.ExtractRelationships(consumer.Result, allSymbols, consumer.FilePath);
+
+        // Receiver 'sheet' is typed as external Sheet -> unresolved receiver type must NOT
+        // fall back to bare-name resolution and bind to unrelated createRow() (#146).
+        Assert.That(relationships.Any(r => r.RelationshipType == "Calls"), Is.False);
+    }
+
+    [Test]
+    public async Task ExtractRelationships_TypeScriptUnresolvedReceiverType_SkipsCallEdge()
+    {
+        Assume.That(isTreeSitterAvailable(), "Tree-sitter native libraries not available");
+        var consumer = await extractFromCode("""
+            class Exporter {
+                writeRow(sheet: any) {
+                    sheet.createRow();
+                }
+            }
+            """, ".ts");
+        var other = await extractFromCode("""
+            class TestHelper {
+                createRow() {}
+            }
+            """, ".ts");
+
+        var allSymbols = consumer.Symbols.Concat(other.Symbols).ToList();
+        var extractor = new TreeSitterRelationshipExtractor(NullLogger<TreeSitterRelationshipExtractor>.Instance);
+        var relationships = extractor.ExtractRelationships(consumer.Result, allSymbols, consumer.FilePath);
+
+        // Receiver exists but its type is unresolved/external -> do not bind by bare name (#146).
+        Assert.That(relationships.Any(r => r.RelationshipType == "Calls"), Is.False);
+    }
 }
