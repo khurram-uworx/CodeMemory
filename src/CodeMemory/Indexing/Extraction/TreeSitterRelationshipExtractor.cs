@@ -194,9 +194,10 @@ public sealed class TreeSitterRelationshipExtractor : IRelationshipExtractor
     /// <summary>
     /// Resolves the declared type (as a symbol FullName) of a member-access
     /// receiver using declarations visible in the current file: parameters, locals
-    /// and fields. Returns null for `this`/`super` receivers, unnamed receivers,
-    /// primitive types, and type names that cannot be resolved — the caller then
-    /// falls back to the general resolution pipeline.
+    /// and fields. Returns the enclosing type for <c>this</c>/<c>self</c>/<c>base</c>
+    /// receivers. Returns null for <c>super</c> receivers, unnamed receivers,
+    /// primitive/external types, and type names that cannot be resolved — the caller
+    /// must not fall back to bare-name resolution for an unresolved receiver (#146).
     /// </summary>
     static string? resolveReceiverType(Node receiver, ResolutionContext ctx)
     {
@@ -205,6 +206,11 @@ public sealed class TreeSitterRelationshipExtractor : IRelationshipExtractor
 
         switch (receiver.Type)
         {
+            case "this":
+            case "self":
+                return findEnclosingTypeFullName(receiver, ctx);
+            case "super":
+                return null;
             case "identifier":
             case "attribute_identifier":
             {
@@ -212,12 +218,23 @@ public sealed class TreeSitterRelationshipExtractor : IRelationshipExtractor
                 if (string.IsNullOrWhiteSpace(receiverName))
                     return null;
 
-                var typeName = findDeclaredTypeName(receiver, receiverName);
-                if (typeName is null || primitiveTypes.Contains(typeName))
+                if (receiverName is "this" or "self" or "base")
+                    return findEnclosingTypeFullName(receiver, ctx);
+                if (receiverName is "super")
                     return null;
 
-                var typeSymbol = resolveSymbol(typeName, ctx, typesOnly: true);
-                return typeSymbol?.FullName;
+                var typeName = findDeclaredTypeName(receiver, receiverName);
+                if (typeName is not null && !primitiveTypes.Contains(typeName))
+                {
+                    var typeSymbol = resolveSymbol(typeName, ctx, typesOnly: true);
+                    if (typeSymbol != null)
+                        return typeSymbol.FullName;
+                }
+
+                // Static call on an in-index type (e.g. MyUtil.helper()) where the
+                // receiver identifier is the type name itself.
+                var receiverTypeSymbol = resolveSymbol(receiverName, ctx, typesOnly: true);
+                return receiverTypeSymbol?.FullName;
             }
             case "member_expression":
             case "field_access":
@@ -226,9 +243,37 @@ public sealed class TreeSitterRelationshipExtractor : IRelationshipExtractor
                 var objField = receiver.Fields.FirstOrDefault(f => f.Key == "object");
                 return objField.Key != null ? resolveReceiverType(objField.Value, ctx) : null;
             }
+            case "new_expression":
+            case "object_creation_expression":
+            {
+                var typeField = receiver.Fields.FirstOrDefault(f => f.Key is "constructor" or "type");
+                if (typeField.Key == null) return null;
+                var typeName = extractTypeName(typeField.Value);
+                if (typeName == null || primitiveTypes.Contains(typeName)) return null;
+                var typeSymbol = resolveSymbol(typeName, ctx, typesOnly: true);
+                return typeSymbol?.FullName;
+            }
             default:
                 return null;
         }
+    }
+
+    static string? findEnclosingTypeFullName(Node node, ResolutionContext ctx)
+    {
+        var containing = findContainingSymbol(node, ctx);
+        if (containing == null) return null;
+
+        var typeSymbol = ctx.Symbols
+            .Where(s => s.FilePath == ctx.FilePath
+                && s.Kind is CodeSymbolKind.Class or CodeSymbolKind.Interface or CodeSymbolKind.Struct or CodeSymbolKind.Enum or CodeSymbolKind.Record
+                && s.LineRange.Start <= containing.LineRange.Start
+                && s.LineRange.End >= containing.LineRange.End)
+            .OrderBy(s => s.LineRange.End - s.LineRange.Start)
+            .FirstOrDefault();
+
+        return typeSymbol?.FullName ?? (containing.Kind is CodeSymbolKind.Class or CodeSymbolKind.Interface or CodeSymbolKind.Struct or CodeSymbolKind.Enum or CodeSymbolKind.Record
+            ? containing.FullName
+            : null);
     }
 
     /// <summary>
@@ -701,6 +746,15 @@ public sealed class TreeSitterRelationshipExtractor : IRelationshipExtractor
         }
     }
 
+    static bool isImplicitReceiver(Node receiver)
+    {
+        if (receiver.Type is "this" or "self" or "super" or "base")
+            return true;
+        if (receiver.Type is "identifier" or "attribute_identifier")
+            return receiver.Text is "this" or "self" or "base" or "super";
+        return false;
+    }
+
     void processCall(Node node, ResolutionContext ctx,
         HashSet<string> seen, List<Relationship> results)
     {
@@ -729,8 +783,27 @@ public sealed class TreeSitterRelationshipExtractor : IRelationshipExtractor
         if (methodName == null || primitiveTypes.Contains(methodName))
             return;
 
-        var receiverType = receiverNode == default ? null : resolveReceiverType(receiverNode, ctx);
-        var target = resolveSymbol(methodName, ctx, receiverTypeFullName: receiverType);
+        Symbol? target;
+        if (receiverNode == default)
+        {
+            target = resolveSymbol(methodName, ctx);
+        }
+        else if (isImplicitReceiver(receiverNode))
+        {
+            var receiverType = resolveReceiverType(receiverNode, ctx);
+            target = receiverType != null
+                ? resolveSymbol(methodName, ctx, receiverTypeFullName: receiverType) ?? resolveSymbol(methodName, ctx)
+                : resolveSymbol(methodName, ctx);
+        }
+        else
+        {
+            var receiverType = resolveReceiverType(receiverNode, ctx);
+            if (receiverType == null)
+                return; // receiver present but unresolved -> omit edge (#146)
+
+            target = resolveSymbol(methodName, ctx, receiverTypeFullName: receiverType);
+        }
+
         if (target == null || target.FullName == source.FullName)
             return;
 
@@ -751,8 +824,27 @@ public sealed class TreeSitterRelationshipExtractor : IRelationshipExtractor
             return;
 
         var objField = node.Fields.FirstOrDefault(f => f.Key == "object");
-        var receiverType = objField.Key == null ? null : resolveReceiverType(objField.Value, ctx);
-        var target = resolveSymbol(methodName, ctx, receiverTypeFullName: receiverType);
+        Symbol? target;
+        if (objField.Key == null)
+        {
+            target = resolveSymbol(methodName, ctx);
+        }
+        else if (isImplicitReceiver(objField.Value))
+        {
+            var receiverType = resolveReceiverType(objField.Value, ctx);
+            target = receiverType != null
+                ? resolveSymbol(methodName, ctx, receiverTypeFullName: receiverType) ?? resolveSymbol(methodName, ctx)
+                : resolveSymbol(methodName, ctx);
+        }
+        else
+        {
+            var receiverType = resolveReceiverType(objField.Value, ctx);
+            if (receiverType == null)
+                return; // receiver present but unresolved -> omit edge (#146)
+
+            target = resolveSymbol(methodName, ctx, receiverTypeFullName: receiverType);
+        }
+
         if (target == null || target.FullName == source.FullName)
             return;
 

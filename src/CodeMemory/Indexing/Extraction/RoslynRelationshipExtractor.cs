@@ -34,7 +34,7 @@ public sealed class RoslynRelationshipExtractor : IRelationshipExtractor
     }
 
     static Symbol? findSymbolByName(string name,
-        ILookup<string, Symbol> byName, ILookup<string, Symbol> byFullName)
+        ILookup<string, Symbol> byName, ILookup<string, Symbol> byFullName, string? filePath = null)
     {
         if (primitiveTypes.Contains(name))
             return null;
@@ -42,18 +42,56 @@ public sealed class RoslynRelationshipExtractor : IRelationshipExtractor
         if (byFullName.Contains(name))
             return byFullName[name].First();
 
+        var candidates = collectCandidates(name, byName);
+        if (candidates.Count == 0)
+            return null;
+        if (candidates.Count == 1)
+            return candidates[0];
+
+        if (filePath != null)
+        {
+            var resolved = preferFamily(candidates.Where(c => c.FilePath == filePath).ToList());
+            if (resolved != null)
+                return resolved;
+        }
+
+        return preferFamily(candidates);
+    }
+
+    static List<Symbol> collectCandidates(string name, ILookup<string, Symbol> byName)
+    {
         if (byName.Contains(name))
-            return byName[name].First();
+            return byName[name].ToList();
 
         var withParens = $"{name}()";
         if (byName.Contains(withParens))
-            return byName[withParens].First();
+            return byName[withParens].ToList();
 
+        var result = new List<Symbol>();
+        var prefix = name + "(";
         foreach (var entry in byName)
-            if (entry.Key.StartsWith(name + "(", StringComparison.Ordinal))
-                return entry.First();
+            if (entry.Key.StartsWith(prefix, StringComparison.Ordinal))
+                result.AddRange(entry);
+        return result;
+    }
 
-        return null;
+    static Symbol? preferFamily(IReadOnlyList<Symbol> candidates)
+    {
+        if (candidates.Count == 0)
+            return null;
+        if (candidates.Count == 1)
+            return candidates[0];
+
+        var parents = candidates
+            .Select(c =>
+            {
+                var dot = c.FullName.LastIndexOf('.');
+                return dot > 0 ? c.FullName[..dot] : c.FullName;
+            })
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        return parents.Count == 1 ? candidates[0] : null;
     }
 
     static readonly HashSet<string> primitiveTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -87,13 +125,131 @@ public sealed class RoslynRelationshipExtractor : IRelationshipExtractor
         return member != null ? findContainingSymbol(member, symbols, filePath) : null;
     }
 
-    Symbol? resolveTargetForType(TypeSyntax type, ILookup<string, Symbol> byName, ILookup<string, Symbol> byFullName)
+    Symbol? resolveTargetForType(TypeSyntax type, ILookup<string, Symbol> byName, ILookup<string, Symbol> byFullName, string? filePath = null)
     {
         var typeName = extractIdentifier(type);
         if (typeName == null || primitiveTypes.Contains(typeName))
             return null;
 
-        return findSymbolByName(typeName, byName, byFullName);
+        return findSymbolByName(typeName, byName, byFullName, filePath);
+    }
+
+    static string? findEnclosingTypeFullName(SyntaxNode node, IReadOnlyList<Symbol> symbols, string filePath)
+    {
+        var lineSpan = node.GetLocation().GetLineSpan();
+        var line = lineSpan.StartLinePosition.Line + 1;
+        var typeSymbol = symbols
+            .Where(s => s.FilePath == filePath
+                && s.Kind is CodeSymbolKind.Class or CodeSymbolKind.Interface or CodeSymbolKind.Struct or CodeSymbolKind.Enum or CodeSymbolKind.Record
+                && s.LineRange.Start <= line && s.LineRange.End >= line)
+            .OrderBy(s => s.LineRange.End - s.LineRange.Start)
+            .FirstOrDefault();
+        return typeSymbol?.FullName;
+    }
+
+    static string? extractTypeNameFromTypeSyntax(TypeSyntax? type)
+    {
+        if (type == null) return null;
+        if (type is IdentifierNameSyntax { Identifier.Text: "var" }) return null;
+        return extractIdentifier(type);
+    }
+
+    static string? findDeclaredTypeName(SyntaxNode contextNode, string name)
+    {
+        var method = contextNode.AncestorsAndSelf().OfType<BaseMethodDeclarationSyntax>().FirstOrDefault();
+        if (method != null)
+        {
+            foreach (var param in method.ParameterList.Parameters)
+            {
+                if (param.Identifier.Text == name)
+                    return extractTypeNameFromTypeSyntax(param.Type);
+            }
+
+            foreach (var localDecl in method.DescendantNodes().OfType<LocalDeclarationStatementSyntax>())
+            {
+                var declaredType = extractTypeNameFromTypeSyntax(localDecl.Declaration.Type);
+                foreach (var variable in localDecl.Declaration.Variables)
+                {
+                    if (variable.Identifier.Text != name) continue;
+                    if (declaredType != null) return declaredType;
+                    if (variable.Initializer?.Value is ObjectCreationExpressionSyntax creation)
+                        return extractIdentifier(creation.Type);
+                }
+            }
+        }
+
+        var typeDecl = contextNode.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        if (typeDecl != null)
+        {
+            foreach (var member in typeDecl.Members)
+            {
+                switch (member)
+                {
+                    case FieldDeclarationSyntax field:
+                        if (field.Declaration.Variables.Any(v => v.Identifier.Text == name))
+                        {
+                            var declaredType = extractTypeNameFromTypeSyntax(field.Declaration.Type);
+                            if (declaredType != null) return declaredType;
+                            var variable = field.Declaration.Variables.FirstOrDefault(v => v.Identifier.Text == name);
+                            if (variable?.Initializer?.Value is ObjectCreationExpressionSyntax creation)
+                                return extractIdentifier(creation.Type);
+                        }
+                        break;
+                    case PropertyDeclarationSyntax prop when prop.Identifier.Text == name:
+                        var propType = extractTypeNameFromTypeSyntax(prop.Type);
+                        if (propType != null) return propType;
+                        if (prop.Initializer?.Value is ObjectCreationExpressionSyntax propCreation)
+                            return extractIdentifier(propCreation.Type);
+                        break;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    static string? resolveReceiverTypeName(ExpressionSyntax receiver, SyntaxNode contextNode,
+        IReadOnlyList<Symbol> symbols, string filePath, ILookup<string, Symbol> byName, ILookup<string, Symbol> byFullName)
+    {
+        switch (receiver)
+        {
+            case ThisExpressionSyntax:
+            case BaseExpressionSyntax:
+                return findEnclosingTypeFullName(contextNode, symbols, filePath);
+            case IdentifierNameSyntax id:
+            {
+                var name = id.Identifier.Text;
+                if (name is "this" or "base")
+                    return findEnclosingTypeFullName(contextNode, symbols, filePath);
+
+                var typeName = findDeclaredTypeName(contextNode, name);
+                if (typeName != null && !primitiveTypes.Contains(typeName))
+                {
+                    var typeSymbol = findSymbolByName(typeName, byName, byFullName, filePath);
+                    if (typeSymbol != null) return typeSymbol.FullName;
+                }
+
+                // Static call on an in-index type (e.g. MyUtil.Helper()).
+                var typeSym = findSymbolByName(name, byName, byFullName, filePath);
+                if (typeSym != null && typeSym.Kind is CodeSymbolKind.Class or CodeSymbolKind.Interface or CodeSymbolKind.Struct or CodeSymbolKind.Enum or CodeSymbolKind.Record)
+                    return typeSym.FullName;
+
+                return null;
+            }
+            case ObjectCreationExpressionSyntax creation:
+            {
+                var typeName = extractIdentifier(creation.Type);
+                if (typeName == null) return null;
+                var typeSymbol = findSymbolByName(typeName, byName, byFullName, filePath);
+                return typeSymbol?.FullName;
+            }
+            case ParenthesizedExpressionSyntax paren:
+                return resolveReceiverTypeName(paren.Expression, contextNode, symbols, filePath, byName, byFullName);
+            case CastExpressionSyntax cast:
+                return resolveReceiverTypeName(cast.Expression, contextNode, symbols, filePath, byName, byFullName);
+            default:
+                return null;
+        }
     }
 
     // internal because of tests
@@ -133,18 +289,49 @@ public sealed class RoslynRelationshipExtractor : IRelationshipExtractor
             if (source == null)
                 continue;
 
-            var methodName = invocation.Expression switch
+            string? methodName;
+            Symbol? target = null;
+
+            if (invocation.Expression is MemberAccessExpressionSyntax ma)
             {
-                IdentifierNameSyntax id => id.Identifier.Text,
-                MemberAccessExpressionSyntax ma => ma.Name.Identifier.Text,
-                _ => null,
-            };
+                methodName = ma.Name.Identifier.Text;
+                if (methodName == null || primitiveTypes.Contains(methodName))
+                    continue;
 
-            if (methodName == null || primitiveTypes.Contains(methodName))
+                if (ma.Expression is ThisExpressionSyntax or BaseExpressionSyntax)
+                {
+                    var enclosingType = findEnclosingTypeFullName(invocation, symbols, filePath);
+                    target = enclosingType != null
+                        ? symbols.FirstOrDefault(s =>
+                            s.FullName.StartsWith(enclosingType + ".", StringComparison.Ordinal)
+                            && (s.Name == methodName || s.Name == methodName + "()" || s.Name.StartsWith(methodName + "(", StringComparison.Ordinal)))
+                          ?? findSymbolByName(methodName, byName, byFullName, filePath)
+                        : findSymbolByName(methodName, byName, byFullName, filePath);
+                }
+                else
+                {
+                    var receiverType = resolveReceiverTypeName(ma.Expression, invocation, symbols, filePath, byName, byFullName);
+                    if (receiverType == null)
+                        continue; // unresolved receiver -> omit edge (#146)
+
+                    target = symbols.FirstOrDefault(s =>
+                        s.FullName.StartsWith(receiverType + ".", StringComparison.Ordinal)
+                        && (s.Name == methodName || s.Name == methodName + "()" || s.Name.StartsWith(methodName + "(", StringComparison.Ordinal)));
+                }
+            }
+            else if (invocation.Expression is IdentifierNameSyntax id)
+            {
+                methodName = id.Identifier.Text;
+                if (methodName == null || primitiveTypes.Contains(methodName))
+                    continue;
+                target = findSymbolByName(methodName, byName, byFullName, filePath);
+            }
+            else
+            {
                 continue;
+            }
 
-            var target = findSymbolByName(methodName, byName, byFullName);
-            if (target == null)
+            if (target == null || target.FullName == source.FullName)
                 continue;
 
             addRelationship(source.FullName, target.FullName, RelationshipTypes.Calls, seen, results);
