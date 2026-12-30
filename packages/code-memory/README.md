@@ -30,7 +30,7 @@ Configure the MCP server in your client (VS Code, Cursor, Claude Desktop, etc.) 
 }
 ```
 
-> **Use `@latest`** (recommended for MCP client configs). This keeps clients on the latest release so fixes and features arrive automatically. The first launch after a new release may download the matching native binary; the launcher keeps the MCP handshake responsive and hands off to the real server once the download completes. If you need deterministic rollouts (CI / locked environments), pin a specific version instead (e.g. `@uworx/code-memory@0.7.1`).
+> **Use `@latest`** (recommended for MCP client configs). This keeps clients on the latest release so fixes and features arrive automatically. The first launch after a new release may download the matching native binary; the launcher keeps the MCP handshake responsive and hands off to the real server once the download completes. If you need deterministic rollouts (CI / locked environments), pin a specific version instead (e.g. `@uworx/code-memory@0.8.0`).
 
 This indexes the current working directory. To index a different folder, pass `--repo` (each argument as a separate array element):
 
