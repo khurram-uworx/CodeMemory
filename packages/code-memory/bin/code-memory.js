@@ -1,9 +1,8 @@
 #!/usr/bin/env node
-const { spawnSync } = require('child_process');
+const { spawnSync, spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
-
 const os = require('os');
 
 const pkg = require('../package.json');
@@ -153,7 +152,7 @@ async function downloadBinaryToCache(state) {
       await sleep(3000);
       if (fs.existsSync(target)) {
         state.phase = 'ready';
-        state.message = `Binary v${version} is ready at ${target}. Restart the MCP server/client to use it.`;
+        state.message = `Binary v${version} is ready at ${target}.`;
         return;
       }
       if (!fs.existsSync(lockPath)) {
@@ -177,7 +176,7 @@ async function downloadBinaryToCache(state) {
       showProgress: false,
     });
     state.phase = 'ready';
-    state.message = `CodeMemory v${version} binary downloaded to ${target}. Restart the MCP server/client to use it.`;
+    state.message = `CodeMemory v${version} binary downloaded to ${target}.`;
     console.error(state.message);
   } catch (err) {
     state.phase = 'error';
@@ -204,7 +203,11 @@ function statusPayload(state) {
   if (state.url) payload.downloadUrl = state.url;
   if (state.error) payload.error = state.error;
   if (state.phase === 'ready') {
-    payload.message = state.message || `CodeMemory v${pkg.version} is ready. Restart the MCP server/client to launch the real binary.`;
+    payload.message = state.message || `CodeMemory v${pkg.version} binary is ready.`;
+  }
+  if (state.proxyMode === 'starting') {
+    payload.handover = 'starting';
+    payload.message = state.message || `CodeMemory v${pkg.version} binary is ready. Starting real MCP server...`;
   }
   return payload;
 }
@@ -223,16 +226,17 @@ function handleRequest(msg, state) {
 
   switch (method) {
     case 'initialize':
+      if (params && params.protocolVersion) state.clientProtocolVersion = params.protocolVersion;
       writeJson(jsonRpcResult(id, {
         protocolVersion: (params && params.protocolVersion) || '2024-11-05',
         capabilities: {
-          tools: { listChanged: false },
+          tools: { listChanged: true },
         },
         serverInfo: {
           name: 'CodeMemory.Mcp',
           version: pkg.version,
         },
-        instructions: 'CodeMemory native binary is not installed yet. The launcher is downloading it. Poll the ping tool; when downloadPhase is "ready", restart the MCP server/client session.',
+        instructions: 'CodeMemory native binary is being bootstrapped. The launcher will hand off to the real MCP server in this same session once the binary is ready. Poll ping for status.',
       }));
       return;
     case 'ping':
@@ -243,7 +247,7 @@ function handleRequest(msg, state) {
         tools: [
           {
             name: 'ping',
-            description: 'Ping the server. During first-run binary bootstrap, reports download status instead of normal indexing status.',
+            description: 'Ping the server. During first-run binary bootstrap, reports download/startup status until the real CodeMemory server takes over.',
             inputSchema: { type: 'object', properties: {}, additionalProperties: false },
           },
         ],
@@ -259,7 +263,9 @@ function handleRequest(msg, state) {
         content: [{ type: 'text', text: JSON.stringify({
           ...statusPayload(state),
           tool: name,
-          error: `Tool '${name}' is unavailable while CodeMemory native binary is being bootstrapped.`,
+          error: state.proxyMode === 'starting'
+            ? `Tool '${name}' is unavailable while CodeMemory is starting. Retry shortly.`
+            : `Tool '${name}' is unavailable while CodeMemory native binary is being bootstrapped.`,
         }) }],
         isError: true,
       }));
@@ -280,43 +286,196 @@ function handleRequest(msg, state) {
   }
 }
 
-async function runBootstrapShim() {
-  const state = {
-    phase: 'starting',
-    message: `CodeMemory v${pkg.version} native binary is missing. Starting download...`,
-    error: null,
-    url: null,
-  };
+function isResponse(msg) {
+  return !!msg && Object.prototype.hasOwnProperty.call(msg, 'id') && !Object.prototype.hasOwnProperty.call(msg, 'method');
+}
 
-  console.error(`[code-memory] ${state.message}`);
-  console.error(`[code-memory] The MCP handshake will stay responsive while the binary downloads.`);
+async function startProxy(state) {
+  if (state.proxyMode === 'starting' || state.proxyMode === 'active') return;
+  if (state.child) return;
 
-  downloadBinaryToCache(state).catch((err) => {
+  const binaryPath = resolveBinaryPath();
+  if (!binaryPath) {
     state.phase = 'error';
-    state.error = err && err.message ? err.message : String(err);
-    state.message = `CodeMemory binary download failed: ${state.error}`;
-    console.error(`[code-memory] ${state.message}`);
-  });
+    state.error = state.error || `CodeMemory v${pkg.version} binary could not be resolved after download.`;
+    state.message = state.error;
+    return;
+  }
 
-  const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
-  rl.on('line', (line) => {
+  state.proxyMode = 'starting';
+  state.message = `CodeMemory v${pkg.version} binary is ready. Starting real MCP server...`;
+  console.error(`[code-memory] ${state.message}`);
+
+  const child = spawn(binaryPath, process.argv.slice(2), {
+    stdio: ['pipe', 'pipe', 'inherit'],
+  });
+  state.child = child;
+
+  const initId = '__codememory_bootstrap_init__';
+
+  const childRl = readline.createInterface({ input: child.stdout, crlfDelay: Infinity });
+  childRl.on('line', (line) => {
     const trimmed = line.trim();
     if (!trimmed) return;
     let msg;
     try {
       msg = JSON.parse(trimmed);
     } catch {
+      if (state.proxyMode === 'active') process.stdout.write(line + '\n');
       return;
     }
-    try {
-      handleRequest(msg, state);
-    } catch (err) {
-      const id = msg && Object.prototype.hasOwnProperty.call(msg, 'id') ? msg.id : null;
-      if (id !== null && id !== undefined) {
-        writeJson(jsonRpcError(id, -32603, err && err.message ? err.message : String(err)));
+
+    if (state.proxyMode === 'starting') {
+      if (isResponse(msg) && msg.id === initId) {
+        state.proxyMode = 'active';
+        state.phase = 'ready';
+        state.message = `CodeMemory v${pkg.version} is running.`;
+        writeJson({ jsonrpc: '2.0', method: 'notifications/tools/list_changed', params: {} });
+        console.error(`[code-memory] Handed off to real MCP server: ${binaryPath}`);
+        return;
+      }
+      // Drop unexpected messages until synthetic init completes.
+      return;
+    }
+
+    // Proxy mode: forward child -> client.
+    process.stdout.write(line + '\n');
+  });
+
+  child.on('error', (err) => {
+    state.proxyMode = 'failed';
+    state.phase = 'error';
+    state.error = err.message;
+    state.message = `Failed to start real CodeMemory binary: ${err.message}`;
+    console.error(`[code-memory] ${state.message}`);
+  });
+
+  child.on('exit', (code, signal) => {
+    if (state.shuttingDown) return;
+    if (state.proxyMode !== 'failed') {
+      console.error(`[code-memory] Real MCP server exited (code=${code}, signal=${signal || 'none'})`);
+    }
+    process.exit(code ?? 1);
+  });
+
+  const initParams = {
+    protocolVersion: state.clientProtocolVersion || '2024-11-05',
+    capabilities: {},
+    clientInfo: { name: 'code-memory-bootstrap-proxy', version: pkg.version },
+  };
+
+  try {
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: initId, method: 'initialize', params: initParams }) + '\n');
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized', params: {} }) + '\n');
+  } catch (err) {
+    state.proxyMode = 'failed';
+    state.phase = 'error';
+    state.error = err.message;
+    state.message = `Failed to initialize real CodeMemory binary: ${err.message}`;
+    console.error(`[code-memory] ${state.message}`);
+    try { child.kill(); } catch { /* ignore */ }
+  }
+}
+
+async function bootstrapAndHandover(state) {
+  await downloadBinaryToCache(state);
+  if (state.phase === 'ready') {
+    await startProxy(state);
+  }
+}
+
+function handleClientLine(line, state) {
+  const trimmed = line.trim();
+  if (!trimmed) return;
+
+  let msg;
+  try {
+    msg = JSON.parse(trimmed);
+  } catch {
+    if (state.proxyMode === 'active' && state.child && state.child.stdin.writable) {
+      try { state.child.stdin.write(trimmed + '\n'); } catch { /* ignore */ }
+    }
+    return;
+  }
+
+  if (state.proxyMode === 'active') {
+    if (state.child && state.child.stdin.writable) {
+      try {
+        state.child.stdin.write(trimmed + '\n');
+      } catch (err) {
+        console.error(`[code-memory] Failed to forward message to real MCP server: ${err.message}`);
       }
     }
+    return;
+  }
+
+  if (state.proxyMode === 'starting') {
+    // Buffer only requests/notifications that should reach the real server after init.
+    // While startup is in-flight, respond locally to keep the session responsive.
+    if (Object.prototype.hasOwnProperty.call(msg, 'id') && msg.id !== null && msg.id !== undefined) {
+      handleRequest(msg, state);
+    }
+    return;
+  }
+
+  try {
+    handleRequest(msg, state);
+  } catch (err) {
+    const id = msg && Object.prototype.hasOwnProperty.call(msg, 'id') ? msg.id : null;
+    if (id !== null && id !== undefined) {
+      writeJson(jsonRpcError(id, -32603, err && err.message ? err.message : String(err)));
+    }
+  }
+}
+
+async function runBootstrapShim() {
+  const state = {
+    phase: 'starting',
+    message: `CodeMemory v${pkg.version} native binary is missing. Starting download...`,
+    error: null,
+    url: null,
+    proxyMode: 'shim',
+    child: null,
+    clientProtocolVersion: '2024-11-05',
+    shuttingDown: false,
+  };
+
+  console.error(`[code-memory] ${state.message}`);
+  console.error(`[code-memory] The MCP handshake will stay responsive while the binary downloads.`);
+
+  bootstrapAndHandover(state).catch((err) => {
+    state.phase = 'error';
+    state.error = err && err.message ? err.message : String(err);
+    state.message = `CodeMemory binary bootstrap failed: ${state.error}`;
+    console.error(`[code-memory] ${state.message}`);
   });
+
+  const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+  rl.on('line', (line) => {
+    handleClientLine(line, state);
+  });
+
+  const shutdown = () => {
+    if (state.shuttingDown) return;
+    state.shuttingDown = true;
+    if (state.child) {
+      try { state.child.stdin.end(); } catch { /* ignore */ }
+      try { state.child.kill(); } catch { /* ignore */ }
+    }
+  };
+
+  rl.on('close', () => {
+    shutdown();
+    process.exit(0);
+  });
+  process.stdin.on('end', () => {
+    shutdown();
+  });
+  process.stdin.on('error', () => {
+    shutdown();
+  });
+  process.on('SIGTERM', () => { shutdown(); process.exit(0); });
+  process.on('SIGINT', () => { shutdown(); process.exit(0); });
 
   await new Promise((resolve) => {
     rl.on('close', resolve);
