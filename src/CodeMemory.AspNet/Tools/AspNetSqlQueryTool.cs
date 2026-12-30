@@ -206,6 +206,7 @@ public sealed class AspNetSqlQueryTool
         [
             ("Id", "string", true, false),
             ("Name", "string", false, false),
+            ("SimpleName", "string", false, false),
             ("Kind", "string", false, false),
             ("FilePath", "string", false, false),
             ("LineStart", "int", false, false),
