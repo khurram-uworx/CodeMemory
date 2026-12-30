@@ -10,7 +10,7 @@
 From your terminal run:
 
 ```bash
-npx -y @uworx/code-memory@0.7.1 --help
+npx -y @uworx/code-memory@latest --help
 ```
 
 It should download the native binary when needed and print usage info and exit. You can then proceed to configure your MCP client (VS Code, Cursor, Claude Desktop, etc.) to use the `code-memory` MCP server as described below.
@@ -24,13 +24,13 @@ Configure the MCP server in your client (VS Code, Cursor, Claude Desktop, etc.) 
   "mcpServers": {
     "code-memory": {
       "command": "npx",
-      "args": ["-y", "@uworx/code-memory@0.7.1"]
+      "args": ["-y", "@uworx/code-memory@latest"]
     }
   }
 }
 ```
 
-> **Pin the version** (recommended for MCP client configs). Unpinned `@uworx/code-memory` resolves the latest release at startup; when a new version is published, the first launch may need to download the matching native binary. Pinning keeps startup deterministic and avoids unexpected cold-start downloads.
+> **Use `@latest`** (recommended for MCP client configs). This keeps clients on the latest release so fixes and features arrive automatically. The first launch after a new release may download the matching native binary; the launcher keeps the MCP handshake responsive and hands off to the real server once the download completes. If you need deterministic rollouts (CI / locked environments), pin a specific version instead (e.g. `@uworx/code-memory@0.7.1`).
 
 This indexes the current working directory. To index a different folder, pass `--repo` (each argument as a separate array element):
 
@@ -39,7 +39,7 @@ This indexes the current working directory. To index a different folder, pass `-
   "mcpServers": {
     "code-memory": {
       "command": "npx",
-      "args": ["-y", "@uworx/code-memory@0.7.1", "--repo", "/path/to/your/project"]
+      "args": ["-y", "@uworx/code-memory@latest", "--repo", "/path/to/your/project"]
     }
   }
 }
@@ -50,7 +50,7 @@ This indexes the current working directory. To index a different folder, pass `-
 Each repository can be initialized with a `.codememory.json` configuration file at its root by running:
 
 ```bash
-npx -y @uworx/code-memory --init
+npx -y @uworx/code-memory@latest --init
 ```
 
 This creates a `.codememory.json` file (and adds it to `.gitignore` if needed) with all default settings. The file contains per-repo configuration such as file exclusion patterns, language overrides, and clustering thresholds. You can edit it at any time - optional fields that are removed fall back to sensible defaults.
@@ -61,7 +61,7 @@ The `@uworx/code-memory` package is a lightweight Node.js CLI wrapper. It does *
 
 On first run, if the platform-specific binary is not already present, the launcher downloads the matching GitHub Release asset and caches it in a per-user versioned directory (for example `%LOCALAPPDATA%\uworx\code-memory\versions\v<version>\` on Windows). Subsequent runs reuse the cached binary.
 
-To avoid MCP client startup timeouts during a cold first run, the launcher keeps the MCP stdio handshake responsive while the binary downloads and reports an actionable "downloading / retry" status from `ping` until the binary is ready. Restart the MCP client/session after the download completes to launch the real CodeMemory server.
+To avoid MCP client startup timeouts during a cold first run, the launcher keeps the MCP stdio handshake responsive while the binary downloads and reports an actionable "downloading / retry" status from `ping`/tool calls. Once the download completes, the launcher hands off to the real CodeMemory MCP server in the same running process/session (no client restart required).
 
 Manual fallback (if needed):
 
