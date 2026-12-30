@@ -607,6 +607,7 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
         }
 
         var name = nameNode.Text;
+        var simpleName = name;
         var lineRange = new LineRange(
             node.StartPosition.Row + 1,
             node.EndPosition.Row + 1);
@@ -625,6 +626,7 @@ public sealed class TreeSitterSymbolExtractor : ISymbolExtractor
             lineRange,
             fullName,
             modifiers,
+            simpleName,
             documentation,
             language));
     }

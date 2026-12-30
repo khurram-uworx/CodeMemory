@@ -32,6 +32,7 @@ public sealed class CodeMemoryDbContext : DbContext
 
             entity.Property(symbol => symbol.Id).HasColumnName("id").IsRequired();
             entity.Property(symbol => symbol.Name).HasColumnName("name").IsRequired();
+            entity.Property(symbol => symbol.SimpleName).HasColumnName("simple_name").IsRequired();
             entity.Property(symbol => symbol.Kind).HasColumnName("kind").IsRequired();
             entity.Property(symbol => symbol.FilePath).HasColumnName("file_path").IsRequired();
             entity.Property(symbol => symbol.LineStart).HasColumnName("line_start");

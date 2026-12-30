@@ -34,6 +34,7 @@ public sealed class IndexingEngine
         {
             Id = guid,
             Name = s.Name,
+            SimpleName = s.SimpleName,
             Kind = s.Kind.ToString(),
             FilePath = s.FilePath,
             LineStart = s.LineRange.Start,

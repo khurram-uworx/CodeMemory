@@ -70,11 +70,13 @@ public sealed class AspNetSqlQueryToolTests : BaseToolTests
         {
             var result = await tool.SqlQueryAsync("DESC SymbolRecord");
 
-            AssertSuccess(result, expectedRowCount: 9);
+            AssertSuccess(result, expectedRowCount: 10);
             Assert.That(result.Columns, Is.EqualTo(["Name", "Type", "IsKey", "IsNullable"]));
             var columns = GetRows(result).ToDictionary(row => (string)row["Name"]!);
             Assert.That(columns["Id"]["Type"], Is.EqualTo("string"));
             Assert.That(columns["Id"]["IsKey"], Is.True);
+            Assert.That(columns["SimpleName"]["Type"], Is.EqualTo("string"));
+            Assert.That(columns["SimpleName"]["IsNullable"], Is.False);
             Assert.That(columns["Documentation"]["IsNullable"], Is.True);
         }
         finally
@@ -146,6 +148,45 @@ public sealed class AspNetSqlQueryToolTests : BaseToolTests
             Assert.That(rows[0]["Id"], Is.EqualTo("rel-1"));
             Assert.That(rows[0]["SourceSymbolId"], Is.EqualTo("symbol-1"));
             Assert.That(rows[0]["TargetSymbolId"], Is.EqualTo("symbol-2"));
+        }
+        finally
+        {
+            storage.Dispose();
+            Cleanup(tempDir);
+        }
+    }
+
+    [Test]
+    public async Task SqlQueryAsync_SimpleName_FiltersMethodByBareIdentifier_Issue152()
+    {
+        var storage = CreateStorage(out var tempDir);
+        try
+        {
+            await storage.InitializeAsync();
+            await storage.StoreSymbolsAsync([
+                new SymbolRecord
+                {
+                    Id = "symbol-m1",
+                    Name = "ValidateOrder<T>(T item, int retries)",
+                    SimpleName = "ValidateOrder",
+                    Kind = "Method",
+                    FilePath = "/src/OrderValidator.cs",
+                    FullName = "OrderValidator.ValidateOrder<T>(T item, int retries)"
+                }
+            ]);
+
+            var tool = new AspNetSqlQueryTool(storage, NullLogger<AspNetSqlQueryTool>.Instance);
+
+            var exactName = await tool.SqlQueryAsync(
+                """SELECT Name FROM SymbolRecord WHERE Name = 'ValidateOrder'""");
+            AssertSuccess(exactName, expectedRowCount: 0);
+
+            var simpleName = await tool.SqlQueryAsync(
+                """SELECT Name AS "Name", SimpleName AS "SimpleName" FROM SymbolRecord WHERE SimpleName = 'ValidateOrder'""");
+            AssertSuccess(simpleName, expectedRowCount: 1);
+            var rows = GetRows(simpleName);
+            Assert.That(rows[0]["SimpleName"], Is.EqualTo("ValidateOrder"));
+            Assert.That(rows[0]["Name"], Is.EqualTo("ValidateOrder<T>(T item, int retries)"));
         }
         finally
         {

@@ -32,6 +32,9 @@ public sealed class SymbolRecord
     public string Name { get; set; } = string.Empty;
 
     [VectorStoreData]
+    public string SimpleName { get; set; } = string.Empty;
+
+    [VectorStoreData]
     public string Kind { get; set; } = string.Empty;
 
     [VectorStoreData]

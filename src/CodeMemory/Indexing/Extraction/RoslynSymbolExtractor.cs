@@ -22,7 +22,8 @@ public sealed class RoslynSymbolExtractor : ISymbolExtractor
             _ => CodeSymbolKind.Class,
         };
 
-        var name = typeDecl.Identifier.Text;
+        var simpleName = typeDecl.Identifier.Text;
+        var name = simpleName;
         if (typeDecl.TypeParameterList != null)
         {
             var paramsList = string.Join(", ", typeDecl.TypeParameterList.Parameters.Select(p => p.Identifier.Text));
@@ -35,12 +36,13 @@ public sealed class RoslynSymbolExtractor : ISymbolExtractor
         var documentation = getDocumentationFromTrivia(typeDecl);
 
         symbols.Add(new Symbol(
-            typeDecl.Identifier.Text,
+            simpleName,
             kind,
             filePath,
             new LineRange(lineSpan.StartLinePosition.Line + 1, lineSpan.EndLinePosition.Line + 1),
             fullName,
             modifiers,
+            simpleName,
             documentation,
             Parsing.Language.CSharp));
 
@@ -55,18 +57,20 @@ public sealed class RoslynSymbolExtractor : ISymbolExtractor
         string? parentFullName,
         List<Symbol> symbols)
     {
-        var fullName = parentFullName != null ? $"{parentFullName}.{enumDecl.Identifier.Text}" : enumDecl.Identifier.Text;
+        var simpleName = enumDecl.Identifier.Text;
+        var fullName = parentFullName != null ? $"{parentFullName}.{simpleName}" : simpleName;
         var lineSpan = enumDecl.GetLocation().GetLineSpan();
         var modifiers = enumDecl.Modifiers.Select(m => m.Text).ToList();
         var documentation = getDocumentationFromTrivia(enumDecl);
 
         symbols.Add(new Symbol(
-            enumDecl.Identifier.Text,
+            simpleName,
             CodeSymbolKind.Enum,
             filePath,
             new LineRange(lineSpan.StartLinePosition.Line + 1, lineSpan.EndLinePosition.Line + 1),
             fullName,
             modifiers,
+            simpleName,
             documentation,
             Parsing.Language.CSharp));
     }
@@ -77,6 +81,7 @@ public sealed class RoslynSymbolExtractor : ISymbolExtractor
         string? parentFullName,
         List<Symbol> symbols)
     {
+        var simpleName = methodDecl.Identifier.Text;
         var name = buildMethodName(methodDecl);
         var fullName = parentFullName != null ? $"{parentFullName}.{name}" : name;
         var lineSpan = methodDecl.GetLocation().GetLineSpan();
@@ -90,6 +95,7 @@ public sealed class RoslynSymbolExtractor : ISymbolExtractor
             new LineRange(lineSpan.StartLinePosition.Line + 1, lineSpan.EndLinePosition.Line + 1),
             fullName,
             modifiers,
+            simpleName,
             documentation,
             Parsing.Language.CSharp));
     }
@@ -100,6 +106,7 @@ public sealed class RoslynSymbolExtractor : ISymbolExtractor
         string? parentFullName,
         List<Symbol> symbols)
     {
+        var simpleName = ctorDecl.Identifier.Text;
         var name = buildMethodName(ctorDecl);
         var parentName = parentFullName ?? ctorDecl.Identifier.Text;
         var fullName = $"{parentName}.{name}";
@@ -114,6 +121,7 @@ public sealed class RoslynSymbolExtractor : ISymbolExtractor
             new LineRange(lineSpan.StartLinePosition.Line + 1, lineSpan.EndLinePosition.Line + 1),
             fullName,
             modifiers,
+            simpleName,
             documentation,
             Parsing.Language.CSharp));
     }
@@ -124,18 +132,20 @@ public sealed class RoslynSymbolExtractor : ISymbolExtractor
         string? parentFullName,
         List<Symbol> symbols)
     {
-        var fullName = parentFullName != null ? $"{parentFullName}.{propDecl.Identifier.Text}" : propDecl.Identifier.Text;
+        var simpleName = propDecl.Identifier.Text;
+        var fullName = parentFullName != null ? $"{parentFullName}.{simpleName}" : simpleName;
         var lineSpan = propDecl.GetLocation().GetLineSpan();
         var modifiers = propDecl.Modifiers.Select(m => m.Text).ToList();
         var documentation = getDocumentationFromTrivia(propDecl);
 
         symbols.Add(new Symbol(
-            propDecl.Identifier.Text,
+            simpleName,
             CodeSymbolKind.Property,
             filePath,
             new LineRange(lineSpan.StartLinePosition.Line + 1, lineSpan.EndLinePosition.Line + 1),
             fullName,
             modifiers,
+            simpleName,
             documentation,
             Parsing.Language.CSharp));
     }
@@ -150,16 +160,18 @@ public sealed class RoslynSymbolExtractor : ISymbolExtractor
 
         foreach (var variable in fieldDecl.Declaration.Variables)
         {
-            var fullName = parentFullName != null ? $"{parentFullName}.{variable.Identifier.Text}" : variable.Identifier.Text;
+            var simpleName = variable.Identifier.Text;
+            var fullName = parentFullName != null ? $"{parentFullName}.{simpleName}" : simpleName;
             var lineSpan = variable.GetLocation().GetLineSpan();
 
             symbols.Add(new Symbol(
-                variable.Identifier.Text,
+                simpleName,
                 CodeSymbolKind.Field,
                 filePath,
                 new LineRange(lineSpan.StartLinePosition.Line + 1, lineSpan.EndLinePosition.Line + 1),
                 fullName,
                 modifiers,
+                simpleName,
                 null,
                 Parsing.Language.CSharp));
         }
@@ -171,18 +183,20 @@ public sealed class RoslynSymbolExtractor : ISymbolExtractor
         string? parentFullName,
         List<Symbol> symbols)
     {
-        var fullName = parentFullName != null ? $"{parentFullName}.{eventDecl.Identifier.Text}" : eventDecl.Identifier.Text;
+        var simpleName = eventDecl.Identifier.Text;
+        var fullName = parentFullName != null ? $"{parentFullName}.{simpleName}" : simpleName;
         var lineSpan = eventDecl.GetLocation().GetLineSpan();
         var modifiers = eventDecl.Modifiers.Select(m => m.Text).ToList();
         var documentation = getDocumentationFromTrivia(eventDecl);
 
         symbols.Add(new Symbol(
-            eventDecl.Identifier.Text,
+            simpleName,
             CodeSymbolKind.Event,
             filePath,
             new LineRange(lineSpan.StartLinePosition.Line + 1, lineSpan.EndLinePosition.Line + 1),
             fullName,
             modifiers,
+            simpleName,
             documentation,
             Parsing.Language.CSharp));
     }
@@ -197,16 +211,18 @@ public sealed class RoslynSymbolExtractor : ISymbolExtractor
 
         foreach (var variable in eventFieldDecl.Declaration.Variables)
         {
-            var fullName = parentFullName != null ? $"{parentFullName}.{variable.Identifier.Text}" : variable.Identifier.Text;
+            var simpleName = variable.Identifier.Text;
+            var fullName = parentFullName != null ? $"{parentFullName}.{simpleName}" : simpleName;
             var lineSpan = variable.GetLocation().GetLineSpan();
 
             symbols.Add(new Symbol(
-                variable.Identifier.Text,
+                simpleName,
                 CodeSymbolKind.Event,
                 filePath,
                 new LineRange(lineSpan.StartLinePosition.Line + 1, lineSpan.EndLinePosition.Line + 1),
                 fullName,
                 modifiers,
+                simpleName,
                 null,
                 Parsing.Language.CSharp));
         }

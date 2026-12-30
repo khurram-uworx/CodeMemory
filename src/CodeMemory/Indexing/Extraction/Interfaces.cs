@@ -31,6 +31,7 @@ public sealed record Symbol(
     LineRange LineRange,
     string FullName,
     IReadOnlyList<string> Modifiers,
+    string SimpleName,
     string? Documentation = null,
     Parsing.Language Language = Parsing.Language.Unknown);
 
