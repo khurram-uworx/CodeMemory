@@ -5,6 +5,10 @@
 
 CodeMemory transforms repositories into queryable intelligence - extracting symbols, relationships, and semantic understanding - and exposing it through MCP tools designed for AI coding agents.
 
+What's new in 0.8.0:
+- **Simple symbol-name lookups** - symbols now expose `SimpleName` (bare identifier) in the symbol model, extractors, `sql_query`, and AspNet `DESCRIBE` schema, so agents can filter by short name (e.g. `SimpleName = 'ValidateOrder'`) without matching signature-qualified `Name` (#152, #154)
+- **Self-healing npm MCP bootstrap** - the npm launcher hands off to the real MCP binary in the same session after a cold-start download (no client restart) and README examples default to `@uworx/code-memory@latest` (#145, #153)
+
 What's new in 0.7.1:
 - **Kotlin language indexing support** - symbol extraction and indexing for Kotlin source files (#147)
 - **More accurate call graphs** - skip unresolved-receiver call edges to avoid false call links (#146)
