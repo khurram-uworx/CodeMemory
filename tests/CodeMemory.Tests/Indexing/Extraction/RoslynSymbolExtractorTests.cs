@@ -118,6 +118,27 @@ public sealed class RoslynSymbolExtractorTests
     }
 
     [Test]
+    public void Extract_WithSampleClass_SimpleNameIsBareIdentifier()
+    {
+        var extractor = new RoslynSymbolExtractor(NullLogger<RoslynSymbolExtractor>.Instance);
+        var syntaxTree = parseFixture("SampleClass.cs");
+
+        var symbols = extractor.Extract(syntaxTree, syntaxTree.FilePath);
+
+        var doNothing = symbols.First(s => s.FullName == "CodeMemory.Tests.Fixtures.SampleClass.DoNothing()");
+        Assert.That(doNothing.Name, Is.EqualTo("DoNothing()"));
+        Assert.That(doNothing.SimpleName, Is.EqualTo("DoNothing"));
+
+        var echoMethod = symbols.First(s => s.FullName.Contains(".Echo<"));
+        Assert.That(echoMethod.Name, Does.StartWith("Echo<"));
+        Assert.That(echoMethod.SimpleName, Is.EqualTo("Echo"));
+
+        var sampleClass = symbols.First(s => s.FullName == "CodeMemory.Tests.Fixtures.SampleClass");
+        Assert.That(sampleClass.Name, Is.EqualTo("SampleClass"));
+        Assert.That(sampleClass.SimpleName, Is.EqualTo("SampleClass"));
+    }
+
+    [Test]
     public void Extract_WithSampleClass_ContainsDocumentation()
     {
         var extractor = new RoslynSymbolExtractor(NullLogger<RoslynSymbolExtractor>.Instance);

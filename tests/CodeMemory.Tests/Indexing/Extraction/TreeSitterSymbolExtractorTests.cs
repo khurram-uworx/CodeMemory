@@ -140,6 +140,23 @@ public sealed class TreeSitterSymbolExtractorTests
     }
 
     [Test]
+    public async Task Extract_Java_MethodHasSimpleName()
+    {
+        Assume.That(IsTreeSitterAvailable(), "Tree-sitter native libraries not available");
+        var code = """
+            public class MyJavaClass {
+                public void doSomething(String arg) {}
+            }
+            """;
+
+        var (symbols, _) = await ExtractFromCode(code, ".java");
+
+        var method = symbols.First(s => s.SimpleName == "doSomething" && s.Kind == CodeSymbolKind.Method);
+        Assert.That(method.SimpleName, Is.EqualTo("doSomething"));
+        Assert.That(method.Name, Is.EqualTo("doSomething"));
+    }
+
+    [Test]
     public async Task Extract_Python_ContainsClassAndFunction()
     {
         Assume.That(IsTreeSitterAvailable(), "Tree-sitter native libraries not available");
