@@ -4,6 +4,7 @@ using CodeMemory.Storage;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
 using System.ComponentModel;
+using System.Text.RegularExpressions;
 
 namespace CodeMemory.Mcp.Tools;
 
@@ -49,13 +50,13 @@ SYNTAX:
     [HAVING c] [ORDER BY c [ASC|DESC]] [LIMIT n]
   Strings use single quotes (''). Table aliases required for multi-table queries.
   JOINs (INNER/LEFT/RIGHT/FULL OUTER/CROSS, USING(col)), self-joins, CTEs (non-recursive, chained),
-  derived tables FROM (subquery) AS alias, nested joins — all supported.
+  derived tables FROM (subquery) AS alias, nested joins - all supported.
 
 OPERATORS: =, <>, <, >, <=, >=, LIKE, ILIKE, IN(...), IN (SELECT ...), IS NULL, IS NOT NULL, BETWEEN
 
-AGGREGATES: COUNT(*|col), SUM, AVG, MIN, MAX — use AS alias
+AGGREGATES: COUNT(*|col), SUM, AVG, MIN, MAX - use AS alias
 
-SET OPERATIONS: UNION [ALL], INTERSECT, EXCEPT — each side must be a SELECT with FROM.
+SET OPERATIONS: UNION [ALL], INTERSECT, EXCEPT - each side must be a SELECT with FROM.
 
 VECTOR SEARCH (ChunkRecord only):
   SELECT ... FROM ChunkRecord WHERE Content LIKE '%text%' ORDER BY Similarity DESC
@@ -68,6 +69,7 @@ BEHAVIOR:
   - Arithmetic +,-,*,/ and string || supported in SELECT; parenthesized WHERE conditions
   - LIMIT overrides the maxResults parameter
   - .md/.txt files indexed as ChunkRecord with Language = 'Text'
+  - SymbolRecord.Name is signature-qualified for methods/constructors (e.g. Method<T>(Type arg)). Use SimpleName for exact identifier matches (e.g. WHERE SimpleName = 'MethodName'); use Name LIKE 'MethodName%' to match by signature prefix.
   - Only InMemoryVectorStore backend; other backends return error
 
 EXAMPLES:
@@ -76,7 +78,8 @@ EXAMPLES:
   SELECT * FROM SymbolRecord WHERE Kind = 'Class' LIMIT 10
   SELECT DISTINCT Kind FROM SymbolRecord
   SELECT FilePath, COUNT(*) AS cnt FROM SymbolRecord GROUP BY FilePath HAVING cnt > 1 ORDER BY cnt DESC
-  SELECT Name, LineEnd - LineStart AS Length FROM SymbolRecord ORDER BY Length DESC LIMIT 10
+  SELECT Name, SimpleName, LineEnd - LineStart AS Length FROM SymbolRecord WHERE Kind = 'Method' ORDER BY Length DESC LIMIT 10
+  SELECT * FROM SymbolRecord WHERE SimpleName = 'RunIndexingAsync' AND Kind = 'Method'
   SELECT * FROM ChunkRecord WHERE Content ILIKE '%auth%' ORDER BY Similarity DESC LIMIT 5
   SELECT * FROM ChunkRecord WHERE Language = 'Text'
   WITH counts AS (SELECT FilePath, COUNT(*) AS cnt FROM SymbolRecord GROUP BY FilePath) SELECT * FROM counts ORDER BY cnt DESC
@@ -90,7 +93,7 @@ EXAMPLES:
   SELECT Name FROM SymbolRecord WHERE Id IN (SELECT TargetSymbolId FROM RelationshipRecord WHERE RelationshipType = 'References')
   SELECT Name FROM SymbolRecord WHERE Kind = 'Class' UNION SELECT Name FROM SymbolRecord WHERE Kind = 'Interface'
 
-RETURNS JSON: success, rowCount, executionTimeMs, columns, rows, error
+RETURNS JSON: success, rowCount, executionTimeMs, columns, rows, error, warning
 ")]
     public async Task<IDictionary<string, object?>> SqlQueryAsync(
         [Description("SQL query string (e.g. SELECT * FROM SymbolRecord WHERE Kind = 'Class' LIMIT 10)")]
@@ -147,6 +150,10 @@ RETURNS JSON: success, rowCount, executionTimeMs, columns, rows, error
             if (!result.Success)
                 logFailure(null, result.Error);
 
+            var warning = result.Warning;
+            if (result.Success && result.RowCount == 0 && string.IsNullOrEmpty(warning))
+                warning = await tryGetNameMissWarningAsync(vectorStore, query, maxResults, sqlRepoName);
+
             return new Dictionary<string, object?>
             {
                 ["success"] = result.Success,
@@ -156,7 +163,8 @@ RETURNS JSON: success, rowCount, executionTimeMs, columns, rows, error
                 ["rows"] = result.Rows is not null
                     ? result.Rows.Select(r => (object)r).ToList()
                     : null,
-                ["error"] = result.Error
+                ["error"] = result.Error,
+                ["warning"] = warning
             };
         }
         catch (Exception ex)
@@ -170,5 +178,42 @@ RETURNS JSON: success, rowCount, executionTimeMs, columns, rows, error
                 ["query"] = query
             };
         }
+    }
+
+    async Task<string?> tryGetNameMissWarningAsync(Microsoft.Extensions.VectorData.VectorStore vectorStore, string query, int maxResults, string sqlRepoName)
+    {
+        try
+        {
+            if (query is null || !query.Contains("SymbolRecord", StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            var match = Regex.Match(query, @"(?i)\b(?:\w+\.)?Name\s*=\s*'([^'()]+)'");
+            if (!match.Success)
+                match = Regex.Match(query, @"(?i)\b(?:\w+\.)?Name\s+IN\s*\(\s*'([^'()]+)'");
+
+            if (!match.Success)
+                return null;
+
+            var value = match.Groups[1].Value.Trim();
+            if (string.IsNullOrEmpty(value) || value.Contains('(') || value.Contains(')'))
+                return null;
+
+            var escaped = value.Replace("'", "''");
+            var probe = $"SELECT Name FROM SymbolRecord WHERE SimpleName = '{escaped}' LIMIT 1";
+            var probeResult = await sqlQueryService.ExecuteAsync(vectorStore, probe, 1, repoName: sqlRepoName);
+            if (probeResult.Success && probeResult.RowCount > 0)
+                return $"No exact match for Name = '{value}'. Methods/constructors store signature-qualified Name values; use SimpleName = '{value}' for exact identifier matches, or Name LIKE '{value}%'.";
+
+            probe = $"SELECT Name FROM SymbolRecord WHERE Name LIKE '{escaped}(%' LIMIT 1";
+            probeResult = await sqlQueryService.ExecuteAsync(vectorStore, probe, 1, repoName: sqlRepoName);
+            if (probeResult.Success && probeResult.RowCount > 0)
+                return $"No exact match for Name = '{value}'. Methods/constructors store signature-qualified Name values; try SimpleName = '{value}' or Name LIKE '{value}%'.";
+        }
+        catch (Exception ex)
+        {
+            logger.LogDebug(ex, "Name-miss warning probe failed");
+        }
+
+        return null;
     }
 }

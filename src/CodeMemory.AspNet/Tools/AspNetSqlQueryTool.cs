@@ -69,6 +69,7 @@ public sealed class AspNetSqlQueryTool
         {
             ["Id"] = "id",
             ["Name"] = "name",
+            ["SimpleName"] = "simple_name",
             ["Kind"] = "kind",
             ["FilePath"] = "file_path",
             ["LineStart"] = "line_start",
@@ -359,7 +360,7 @@ Only SELECT is supported. No INSERT/UPDATE/DELETE/CREATE.
 SCHEMA DISCOVERY: Use DESCRIBE TABLES or DESC <table> to list the available relational tables and columns. PRAGMA table_info is available in the stdio InMemoryVectorStore host, but not in this relational backend.
 
 TABLES:
-  - SymbolRecord: Id, Name, Kind, FilePath, LineStart, LineEnd, FullName, Modifiers, Documentation
+  - SymbolRecord: Id, Name, SimpleName, Kind, FilePath, LineStart, LineEnd, FullName, Modifiers, Documentation
   - RelationshipRecord: Id, SourceSymbolId, TargetSymbolId, RelationshipType
 
 ChunkRecord queries are not supported via SQL — chunks live in the vector store.
@@ -384,9 +385,10 @@ EXAMPLES:
   DESCRIBE TABLES
   DESC SymbolRecord
   SELECT * FROM SymbolRecord WHERE Kind = 'Class' ORDER BY Name OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY
+  SELECT * FROM SymbolRecord WHERE SimpleName = 'RunIndexingAsync' AND Kind = 'Method'
   SELECT DISTINCT Kind FROM SymbolRecord
   SELECT FilePath, COUNT(*) AS cnt FROM SymbolRecord GROUP BY FilePath HAVING cnt > 1 ORDER BY cnt DESC
-  SELECT Name, LineEnd - LineStart AS Length FROM SymbolRecord ORDER BY Length DESC OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY
+  SELECT Name, SimpleName, LineEnd - LineStart AS Length FROM SymbolRecord ORDER BY Length DESC OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY
   SELECT Id AS ""Id"", Name AS ""Name"", Kind AS ""Kind"" FROM SymbolRecord WHERE Kind = 'Class'
   SELECT s.Name, r.RelationshipType FROM SymbolRecord s JOIN RelationshipRecord r ON s.Id = r.SourceSymbolId
   SELECT Kind, AVG(LineEnd - LineStart) AS avgLen, COUNT(*) AS cnt FROM SymbolRecord GROUP BY Kind ORDER BY avgLen DESC

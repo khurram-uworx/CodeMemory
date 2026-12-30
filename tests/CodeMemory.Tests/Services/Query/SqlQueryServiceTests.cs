@@ -2386,4 +2386,39 @@ public sealed class SqlQueryServiceTests
             });
         }
     }
+
+    [Test]
+    public async Task ExecuteAsync_SymbolNameExactMiss_SimpleNameMatchesIssue152()
+    {
+        var (store, _, service) = createServices();
+        var coll = store.GetCollection<string, SymbolRecord>("symbols");
+        await coll.UpsertAsync(new SymbolRecord
+        {
+            Id = "s:ValidateOrder",
+            Name = "ValidateOrder<T>(T item, int retries)",
+            SimpleName = "ValidateOrder",
+            Kind = "Method",
+            FilePath = "/src/OrderValidator.cs",
+            FullName = "OrderValidator.ValidateOrder<T>(T item, int retries)",
+            LineStart = 10,
+            LineEnd = 30,
+            Modifiers = "public"
+        });
+
+        var exactName = await service.ExecuteAsync(store,
+            "SELECT Name, SimpleName, Kind FROM SymbolRecord WHERE Name = 'ValidateOrder'");
+        Assert.That(exactName.Success, Is.True);
+        Assert.That(exactName.RowCount, Is.EqualTo(0));
+
+        var simpleName = await service.ExecuteAsync(store,
+            "SELECT Name, SimpleName, Kind FROM SymbolRecord WHERE SimpleName = 'ValidateOrder'");
+        Assert.That(simpleName.Success, Is.True);
+        Assert.That(simpleName.RowCount, Is.EqualTo(1));
+        Assert.That(simpleName.Rows![0]["SimpleName"], Is.EqualTo("ValidateOrder"));
+        Assert.That(simpleName.Rows[0]["Name"], Is.EqualTo("ValidateOrder<T>(T item, int retries)"));
+
+        var likeName = await service.ExecuteAsync(store,
+            "SELECT Name FROM SymbolRecord WHERE Name LIKE 'ValidateOrder%'");
+        Assert.That(likeName.RowCount, Is.EqualTo(1));
+    }
 }

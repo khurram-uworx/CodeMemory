@@ -6,6 +6,8 @@ public sealed class SymbolEntity
 
     public string Name { get; set; } = string.Empty;
 
+    public string SimpleName { get; set; } = string.Empty;
+
     public string Kind { get; set; } = string.Empty;
 
     public string FilePath { get; set; } = string.Empty;

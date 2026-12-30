@@ -10,6 +10,7 @@ public static class ModelMapping
         {
             Id = record.Id,
             Name = record.Name,
+            SimpleName = record.SimpleName,
             Kind = record.Kind,
             FilePath = record.FilePath,
             LineStart = record.LineStart,
@@ -24,6 +25,7 @@ public static class ModelMapping
         {
             Id = entity.Id,
             Name = entity.Name,
+            SimpleName = entity.SimpleName,
             Kind = entity.Kind,
             FilePath = entity.FilePath,
             LineStart = entity.LineStart,

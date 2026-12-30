@@ -14,6 +14,7 @@ public sealed class HybridStorageService : IStorageService, IDisposable
     static void apply(SymbolRecord record, Models.SymbolEntity entity)
     {
         entity.Name = record.Name;
+        entity.SimpleName = record.SimpleName;
         entity.Kind = record.Kind;
         entity.FilePath = record.FilePath;
         entity.LineStart = record.LineStart;
@@ -61,6 +62,7 @@ public sealed class HybridStorageService : IStorageService, IDisposable
             CREATE TABLE IF NOT EXISTS "symbols" (
                 "id" TEXT NOT NULL CONSTRAINT "PK_symbols" PRIMARY KEY,
                 "name" TEXT NOT NULL,
+                "simple_name" TEXT NOT NULL DEFAULT '',
                 "kind" TEXT NOT NULL,
                 "file_path" TEXT NOT NULL,
                 "line_start" INTEGER NOT NULL,
@@ -71,6 +73,14 @@ public sealed class HybridStorageService : IStorageService, IDisposable
             );
             """,
             ct);
+        try
+        {
+            await executeRawAsync(db, """ALTER TABLE "symbols" ADD COLUMN "simple_name" TEXT NOT NULL DEFAULT '';""", ct);
+        }
+        catch
+        {
+            // Column already exists.
+        }
         await executeRawAsync(db,
             """
             CREATE TABLE IF NOT EXISTS "relationships" (
@@ -97,6 +107,7 @@ public sealed class HybridStorageService : IStorageService, IDisposable
             CREATE TABLE IF NOT EXISTS {schema}."symbols" (
                 "id" text NOT NULL CONSTRAINT "PK_symbols" PRIMARY KEY,
                 "name" text NOT NULL,
+                "simple_name" text NOT NULL DEFAULT '',
                 "kind" text NOT NULL,
                 "file_path" text NOT NULL,
                 "line_start" integer NOT NULL,
@@ -107,6 +118,7 @@ public sealed class HybridStorageService : IStorageService, IDisposable
             );
             """,
             ct);
+        await executeRawAsync(db, $"""ALTER TABLE {schema}."symbols" ADD COLUMN IF NOT EXISTS "simple_name" text NOT NULL DEFAULT '';""", ct);
         await executeRawAsync(db,
             $"""
             CREATE TABLE IF NOT EXISTS {schema}."relationships" (
@@ -140,6 +152,7 @@ public sealed class HybridStorageService : IStorageService, IDisposable
                 CREATE TABLE {schema}.[symbols] (
                     [id] nvarchar(450) NOT NULL CONSTRAINT [PK_symbols] PRIMARY KEY,
                     [name] nvarchar(max) NOT NULL,
+                    [simple_name] nvarchar(max) NOT NULL CONSTRAINT [DF_symbols_simple_name] DEFAULT N'',
                     [kind] nvarchar(450) NOT NULL,
                     [file_path] nvarchar(450) NOT NULL,
                     [line_start] int NOT NULL,
@@ -149,6 +162,12 @@ public sealed class HybridStorageService : IStorageService, IDisposable
                     [documentation] nvarchar(max) NULL
                 );
             END;
+            """,
+            ct);
+        await executeRawAsync(db,
+            $"""
+            IF COL_LENGTH(N'{EscapeSqlLiteral(db.Schema)}.symbols', N'simple_name') IS NULL
+                ALTER TABLE {schema}.[symbols] ADD [simple_name] nvarchar(max) NOT NULL CONSTRAINT [DF_symbols_simple_name_add] DEFAULT N'';
             """,
             ct);
         await executeRawAsync(db,
