@@ -1,80 +1,69 @@
-# Releasing CodeMemory
+# Releasing CodeMemory (ASP.NET Host / Container)
 
-## Overview
+This repo releases the **ASP.NET host/container** (`ghcr.io/khurram-uworx/codememory`).
+Core library/MCP/npm releases live in [`uworxltd/CodeMemory`](https://github.com/uworxltd/CodeMemory).
 
-CodeMemory is released in two channels that share the same version number:
+## When to release
 
-1. **GitHub Release** — self-contained binaries for each platform (triggered by git tag)
-2. **NPM package** (`@uworx/code-memory`) — CLI wrapper that downloads the platform-specific binary on install
+- When upstream core (`CodeMemory` NuGet / `uworxltd/CodeMemory`) ships changes this host should pick up.
+- When host-only changes land (dashboard, storage/providers, Docker/compose, config, hosting).
 
-## Step-by-Step
+Prefer aligning the host version with the consumed core `CodeMemory` NuGet version when releasing for an upstream core update.
 
-### 1. Update version in NPM package
+## Steps
 
-```bash
-# Edit packages/code-memory/package.json and bump "version"
-# (must be semver, e.g. 1.1.0)
-```
-
-### 2. Review public docs
-
-Bump/refresh the public docs to describe what changed since the last release — they ship with the code:
+### 1. Update core dependency (if upstream changed)
 
 ```bash
-# See what changed in code since the last tag
-git log --oneline v<PREVIOUS_TAG>..HEAD
-git diff --stat v<PREVIOUS_TAG>..HEAD
+dotnet add src/CodeMemory.AspNet/CodeMemory.AspNet.csproj package CodeMemory --version <X.Y.Z>
+dotnet add src/CodeMemory.AspNet.Extensions/CodeMemory.AspNet.Extensions.csproj package CodeMemory --version <X.Y.Z>
+dotnet add tests/CodeMemory.Tests/CodeMemory.Tests.csproj package CodeMemory --version <X.Y.Z>
 ```
 
-Review these files (they live at the repo root and publish with the repo):
+Also update any host/package references as needed.
 
-- `README.md` — capabilities, feature highlights, quick start
-- `ARCHITECTURE.md` — system architecture, data flow, layering
-- `GETTING-STARTED.md` — install, configure, query a repo
-- `CONTAINER-README.md` — container / Docker Compose deployment
+### 2. Bump host version
 
-Reflect user-facing changes only where they make sense against the existing structure — no filler, and each piece of info belongs in exactly one of these files, not repeated.
+Update `src/CodeMemory.AspNet/CodeMemory.AspNet.csproj`:
 
-### 3. Tag and push to trigger the binary build
+- `<Version>`
+- `<FileVersion>`
+- `<InformationalVersion>`
+
+### 3. Verify
 
 ```bash
-git tag v1.1.0
-git push origin v1.1.0
+dotnet build CodeMemory.slnx -c Release
+dotnet test CodeMemory.slnx -c Release --filter "Category!=Integration"
 ```
 
-This triggers the **Release** GitHub Action (`.github/workflows/cd.yml`) which:
-- Builds the project for each platform in the build matrix (`win-x64` initially)
-- Zips the publish folder (including Tree-sitter native binaries) into `code-memory-{rid}.zip`
-- Creates a GitHub Release with the attached bundle
+(Confirm before running long tests.)
 
-### 4. Wait for the build to finish
-
-Verify the release exists at:
-`https://github.com/khurram-uworx/CodeMemory/releases/tag/v1.1.0`
-
-The launcher downloads the matching binary from:
-`https://github.com/khurram-uworx/CodeMemory/releases/download/v1.1.0/code-memory-win-x64.zip`
-
-### 5. Publish the NPM package
+Optional smoke:
 
 ```bash
-cd packages/code-memory
-npm publish
+dotnet run --project src/CodeMemory.AspNet
+# open http://localhost:4792/ and confirm /health, dashboard, MCP endpoint
 ```
 
-> The NPM package must be published **after** the GitHub Release exists, because the launcher downloads the binary from the release on first run.
-
-### 6. Verify
+### 4. Tag and push
 
 ```bash
-npx @uworx/code-memory --version
-# or point at a repo:
-npx @uworx/code-memory --repo /some/project
+git tag v<X.Y.Z>
+git push origin v<X.Y.Z>
 ```
 
-## Important Notes
+This triggers `.github/workflows/cd.yml` to build and push the Docker image:
 
-- **Version alignment**: The git tag (`v1.1.0`) and NPM version (`1.1.0`) must match (tag has `v` prefix, NPM does not).
-- **`@uworx` scope**: Requires `--access public` when publishing (set in `publishConfig`).
-- **Platform support matrix**: Add new RIDs to the build matrix in `cd.yml` and the `ridMap` in `download-binary.js`.
+- `ghcr.io/khurram-uworx/codememory:latest`
+- `ghcr.io/khurram-uworx/codememory:v<X.Y.Z>`
 
+### 5. Manual Docker publish (optional)
+
+`.github/workflows/docker.yml` supports manual dispatch with a custom image tag.
+
+## Notes
+
+- Docker build uses `src/CodeMemory.AspNet/Dockerfile`.
+- This repo does **not** publish MCP binaries or npm packages; those are released from `uworxltd/CodeMemory`.
+- If core has breaking changes, fix host compatibility before tagging.

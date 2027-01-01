@@ -358,7 +358,7 @@ after translating logical table/column names to physical names.
 
 Only SELECT is supported. No INSERT/UPDATE/DELETE/CREATE.
 
-SCHEMA DISCOVERY: Use DESCRIBE TABLES or DESC <table> to list the available relational tables and columns. PRAGMA table_info is available in the stdio InMemoryVectorStore host, but not in this relational backend.
+SCHEMA DISCOVERY: Use DESCRIBE TABLES or DESC <table> to list the available relational tables and columns. PRAGMA table_info is not available in this relational backend.
 
 TABLES:
   - SymbolRecord: Id, Name, SimpleName, Kind, FilePath, LineStart, LineEnd, FullName, Modifiers, Documentation

@@ -1,5 +1,8 @@
 # CodeMemory
 
+> **This repo is the CodeMemory ASP.NET host/product** (dashboard, multi-repo, EF/pgvector/sqlserver, Aspire). The core library now lives in [uworxltd/CodeMemory](https://github.com/uworxltd/CodeMemory) (consumed here as NuGet CodeMemory).
+
+
 > Local-first repository intelligence engine exposed via the Model Context Protocol (MCP).
 > Build a persistent semantic memory layer over any codebase.
 
@@ -57,29 +60,12 @@ Instead of searching code, CodeMemory enables **understanding codebases**.
 
 All tools return structured JSON. No freeform prompts, no chat.
 
-## Packages
+## Core packages (from `uworxltd/CodeMemory`)
 
 - [![Npm](https://badgen.net/npm/v/@uworx/code-memory)](https://npmjs.com/package/@uworx/code-memory)
 - [![NuGet](https://img.shields.io/nuget/v/CodeMemory)](https://www.nuget.org/packages/CodeMemory)
 
 ## Quick Start
-
-### STDIO MCP
-
-Define the MCP tool in your agent's configuration:
-
-```json
-  "CodeMemory": {
-    "type": "stdio",
-    "command": "dotnet",
-    "args": ["run", "--project", "src/CodeMemory.Mcp/CodeMemory.Mcp.csproj"]
-  }
-```
-
-> **Tip:** Prefer a zero-install option? Use the npm package (no .NET SDK required):
-> `npx -y @uworx/code-memory`
->
-> See the [package docs](packages/code-memory/README.md) for multi-repo configuration and all available options.
 
 ### ASP.NET host
 
@@ -102,7 +88,7 @@ Features:
 
 Each repo gets its own MCP endpoint at `http://localhost:4792/api/mcp/{repoName}`.
 
-> **For agents:** Indexing is non-blocking in both hosts. Poll the `ping` tool until `indexingCompleted` is `true` before calling other tools, or results will be empty/partial.
+> **For agents:** Indexing is non-blocking. Poll the `ping` tool until `indexingCompleted` is `true` before calling other tools, or results will be empty/partial.
 
 ## Requirements
 
@@ -123,3 +109,5 @@ Blog Posts
 ## License
 
 MIT
+
+

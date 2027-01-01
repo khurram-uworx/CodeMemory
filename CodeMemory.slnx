@@ -1,9 +1,9 @@
 <Solution>
   <Folder Name="/.github/" />
   <Folder Name="/.github/workflows/">
+    <File Path=".github/workflows/cd.yml" />
     <File Path=".github/workflows/ci.yml" />
     <File Path=".github/workflows/docker.yml" />
-    <File Path=".github/workflows/release.yml" />
   </Folder>
   <Folder Name="/docs/">
     <File Path="docs/FOLLOWUP.md" />
@@ -36,12 +36,12 @@
     <Project Path="src/CodeMemory.AppHost/CodeMemory.AppHost.csproj" Id="d2399944-5866-4829-8ec2-e85b806cfed5" />
     <Project Path="src/CodeMemory.AspNet.Extensions/CodeMemory.AspNet.Extensions.csproj" />
     <Project Path="src/CodeMemory.AspNet/CodeMemory.AspNet.csproj" />
-    <Project Path="src/CodeMemory.Mcp/CodeMemory.Mcp.csproj" />
     <Project Path="src/CodeMemory.ServiceDefaults/CodeMemory.ServiceDefaults.csproj" />
-    <Project Path="src/CodeMemory/CodeMemory.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CodeMemory.Tests/CodeMemory.Tests.csproj" />
     <Project Path="tests/CodeMemory.Probes/CodeMemory.Probes.csproj" />
   </Folder>
 </Solution>
+
+

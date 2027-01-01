@@ -1,7 +1,7 @@
 # CodeMemory — Container
 
-> Local-first repository intelligence engine exposed via the Model Context Protocol (MCP).
-> Build a persistent semantic memory layer over any codebase.
+> ASP.NET host/product for CodeMemory (dashboard + MCP HTTP endpoints).
+> The core library lives in [uworxltd/CodeMemory](https://github.com/uworxltd/CodeMemory); this image consumes core as NuGet `CodeMemory 0.8.2`.
 
 ## Quick Start
 
@@ -52,8 +52,8 @@ docker run -p 4792:80 \
   -e Prometheus__Enabled=false \
   -e RepoRegistry__EnableDemoMode=true \
   -e Storage__Provider=sqlite \
-  -e Repositories__codememory=https://github.com/khurram-uworx/codememory \
-  -e Repositories__memori=https://github.com/khurram-uworx/memori \
+  -e Repositories__codememory=https://github.com/khurram-uworx/CodeMemory \
+  -e Repositories__memori=https://github.com/khurram-uworx/Memori \
   ghcr.io/khurram-uworx/codememory
 ```
 
@@ -99,3 +99,4 @@ See [docker-compose.yml](https://github.com/khurram-uworx/CodeMemory/blob/main/d
 ## License
 
 MIT
+
