@@ -18,6 +18,12 @@ Engineering constraints and implementation guidance for AI coding agents contrib
   `%TEMP%\opencode-<name>.md`) and pass it with `gh issue create
   --body-file <file>` / `gh pr create --body-file <file>` / `git commit -F <file>`.
 
+### CodeMemory MCP (consumer)
+
+The `code-memory` MCP server is available as a development tool (configured in `opencode.json`/`.mcp.json`, e.g. `npx -y @uworx/code-memory`; core project lives in `uworxltd/CodeMemory`). Use it for code navigation (symbols, relationships, SQL, impact analysis).
+
+- Poll `ping` until `indexingCompleted: true` before calling other tools.
+- If an MCP tool misbehaves, reproduce/characterize it and file the issue in the owning repo (`uworxltd/CodeMemory` for core/MCP, this repo for ASP.NET host issues) with tool call, expected vs actual, and version/hash.
 ## Domain Boundaries
 
 Do not reinvent infrastructure. Prefer existing .NET and ecosystem primitives over custom solutions.

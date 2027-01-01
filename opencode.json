@@ -4,6 +4,14 @@
     "microsoft-learn": {
       "type": "remote",
       "url": "https://learn.microsoft.com/api/mcp"
+    },
+    "code-memory": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "@uworx/code-memory"
+      ]
     }
   }
 }
