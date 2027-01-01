@@ -8,8 +8,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CommunityToolkit.VectorData.InMemory" Version="1.0.1" />
-    <PackageReference Include="CommunityToolkit.VectorData.SqliteVec" Version="1.0.1-preview" />
+    <PackageReference Include="CommunityToolkit.VectorData.InMemory" Version="1.0.2" />
+    <PackageReference Include="CommunityToolkit.VectorData.SqliteVec" Version="1.0.5-preview" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
@@ -17,7 +17,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
     <PackageReference Include="Microsoft.SemanticKernel.Connectors.SqlServer" Version="1.74.1-preview" />
-    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.5.0" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageReference Include="Pgvector" Version="0.3.2" />
     <PackageReference Include="SqlParserCS" Version="0.6.5" />
@@ -41,6 +41,7 @@
   </ItemGroup>
 
 </Project>
+
 
 
 

@@ -27,7 +27,7 @@ Remove the core/MCP/npm slice that now lives in the core repo, and make this rep
 ## Rewire this repo
 
 - [x] **Solution (`CodeMemory.slnx`):** removed core/MCP entries; kept AspNet, AspNet.Extensions, ServiceDefaults, AppHost, tests, probes. Removed stale `release.yml`/`RELEASING.md` solution entries.
-- [x] **Project references -> PackageReference:** `CodeMemory.AspNet` and `CodeMemory.AspNet.Extensions` now use `PackageReference Include="CodeMemory" Version="0.8.2"` (+ `Memori 0.3.0` where needed). `0.8.3` is published but currently incompatible with this host's SqliteVec connector stack (`CosineSimilarity` vs `CosineDistance`); upgrade tracked as follow-up. `ServiceDefaults`/in-repo refs kept.
+- [x] **Project references -> PackageReference:** `CodeMemory.AspNet` and `CodeMemory.AspNet.Extensions` now use `PackageReference Include="CodeMemory" Version="0.8.2"` (+ `Memori 0.3.0` where needed). `0.8.3` is published but currently incompatible with this host's SqliteVec connector stack (`CosineSimilarity` vs `CosineDistance`); upgrade tracked as #157. Other NuGet refs bumped. `ServiceDefaults`/in-repo refs kept.
 - [x] **Tests (partial):** removed MCP source-links and `CodeMemory` project ref from `tests/CodeMemory.Tests.csproj`; added `CodeMemory 0.8.3` package ref. Removed moved MCP-SQL/core-only tests (`SqlQueryService*Tests`, `CodeMemoryInitServiceTests`). **Remaining host tests need follow-up** (see notes).
 - [x] **Docker / runtime:** checked `src/CodeMemory.AspNet/Dockerfile` — no removed-path references (`COPY . .` + restore/publish AspNet & Extensions; restores core via NuGet).
 - [x] **CI:** removed core-binary `cd.yml` from this host repo (core release lives in `uworxltd/CodeMemory`). Kept `ci.yml` (builds/tests solution) and `docker.yml` (host image).
@@ -53,6 +53,7 @@ Remove the core/MCP/npm slice that now lives in the core repo, and make this rep
 
 - Do SPLIT-2 on a branch/PR; keep the last pre-split commit/tag easy to reference.
 - If the core package is not yet published, pause here (do not merge a broken host build). The safe gating condition is: "host solution restores and builds against the chosen core version."
+
 
 
 
