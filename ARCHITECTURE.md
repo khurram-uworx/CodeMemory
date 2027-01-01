@@ -1,6 +1,6 @@
 # CodeMemory Host Architecture — ASP.NET host/product
 
-This repository contains the **CodeMemory ASP.NET host/product**. The core library, stdio MCP server, and npm package live in [`uworxltd/CodeMemory`](https://github.com/uworxltd/CodeMemory) and are consumed here as NuGet package `CodeMemory` (currently pinned to `0.8.2`).
+This repository contains the **CodeMemory ASP.NET host/product**. The core library lives in [`uworxltd/CodeMemory`](https://github.com/uworxltd/CodeMemory) and is consumed here as NuGet package `CodeMemory` (currently pinned to `0.8.2`).
 
 ---
 
@@ -100,7 +100,7 @@ HTTP POST /api/mcp/{repoName}
 
 - Semantic search uses core `ISemanticSearchService` over per-repo storage/embeddings.
 - `AspNetSqlQueryTool` provides SQL over host relational storage (symbols/relationships) for relational providers; chunk/vector search remains via `semantic_search`.
-- Core stdio MCP SQL engine lives in `uworxltd/CodeMemory` (not in this repo).
+- Core SQL engine internals live in `uworxltd/CodeMemory` (not in this repo).
 
 ---
 
@@ -142,5 +142,7 @@ Configurable via `Embedding:Provider` (all implement `IEmbeddingGenerator<string
 ## Current Constraints
 
 - Host depends on core package version compatibility (currently pinned to `CodeMemory 0.8.2`; 0.8.3 upgrade tracked by issue #157 due SqliteVec `CosineSimilarity` support).
-- Indexing is startup full-index + optional scheduled rebuild (incremental watcher is core-stdio-host oriented).
+- Indexing is startup full-index + optional scheduled rebuild.
 - Storage provider behavior depends on configured connector/provider versions.
+
+

@@ -1,8 +1,6 @@
 # Getting Started — CodeMemory ASP.NET Host
 
-This repo contains the CodeMemory ASP.NET host/product (dashboard + multi-repo MCP over HTTP). The core library, stdio MCP server, and npm package live in [`uworxltd/CodeMemory`](https://github.com/uworxltd/CodeMemory) (this host consumes core as NuGet `CodeMemory 0.8.2`).
-
-> For stdio MCP / `npx @uworx/code-memory` setup, see the core repo: https://github.com/uworxltd/CodeMemory
+This repo contains the CodeMemory ASP.NET host/product (dashboard + multi-repo MCP over HTTP). The core library lives in [`uworxltd/CodeMemory`](https://github.com/uworxltd/CodeMemory) (this host consumes core as NuGet `CodeMemory 0.8.2`).
 
 ## Prerequisites
 
@@ -74,3 +72,5 @@ docker run -p 4792:8080 ghcr.io/khurram-uworx/codememory
 ```
 
 Open `http://localhost:4792/`.
+
+

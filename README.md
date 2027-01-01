@@ -1,6 +1,6 @@
 # CodeMemory
 
-> **This repo is the CodeMemory ASP.NET host/product** (dashboard, multi-repo, EF/pgvector/sqlserver, Aspire). The core library, stdio MCP server, and npm package now live in [uworxltd/CodeMemory](https://github.com/uworxltd/CodeMemory) (consumed here as NuGet CodeMemory).
+> **This repo is the CodeMemory ASP.NET host/product** (dashboard, multi-repo, EF/pgvector/sqlserver, Aspire). The core library now lives in [uworxltd/CodeMemory](https://github.com/uworxltd/CodeMemory) (consumed here as NuGet CodeMemory).
 
 
 > Local-first repository intelligence engine exposed via the Model Context Protocol (MCP).
@@ -67,22 +67,6 @@ All tools return structured JSON. No freeform prompts, no chat.
 
 ## Quick Start
 
-### STDIO MCP
-
-Define the MCP tool in your agent's configuration (core server from [`uworxltd/CodeMemory`](https://github.com/uworxltd/CodeMemory)):
-
-```json
-  "CodeMemory": {
-    "type": "stdio",
-    "command": "npx",
-    "args": ["-y", "@uworx/code-memory"]
-  }
-```
-
-> Or run from the core repo source: `dotnet run --project E:/uworxltd/CodeMemory/src/CodeMemory.Mcp/CodeMemory.Mcp.csproj`
->
-> See the [core package docs](https://github.com/uworxltd/CodeMemory/tree/main/packages/code-memory) for multi-repo configuration and all available options.
-
 ### ASP.NET host
 
 Streamable HTTP MCP host with a Repository Dashboard, dynamic repo management, and multi-provider storage.
@@ -125,3 +109,5 @@ Blog Posts
 ## License
 
 MIT
+
+

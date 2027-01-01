@@ -4,41 +4,6 @@
     "microsoft-learn": {
       "type": "remote",
       "url": "https://learn.microsoft.com/api/mcp"
-    },
-    //"memori": {
-    //  "type": "local",
-    //  "command": [
-    //    "npx",
-    //    "-y",
-    //    "@uworx/memori",
-    //    "--markdown"
-    //  ]
-    //},
-    //"tree-sitter": {
-    //  "type": "remote",
-    //  "url": "http://localhost:4792/api/mcp/treesitter"
-    //},
-    //"code-memory": {
-    //  "type": "remote",
-    //  "url": "http://localhost:4792/api/mcp/codememory"
-    //}
-    "code-memory": {
-      "type": "local",
-      "command": [
-        "npx",
-        "-y",
-        "@uworx/code-memory"
-      ]
     }
-    //"code-memory": {
-    //  "type": "local",
-    //  "command": [
-    //    "dotnet",
-    //    "run",
-    //    "--project",
-    //    ".\\src\\CodeMemory.Mcp\\CodeMemory.Mcp.csproj"
-    //  ]
-    //}
   }
 }
-

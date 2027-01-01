@@ -18,42 +18,6 @@ Engineering constraints and implementation guidance for AI coding agents contrib
   `%TEMP%\opencode-<name>.md`) and pass it with `gh issue create
   --body-file <file>` / `gh pr create --body-file <file>` / `git commit -F <file>`.
 
-### MCP Server Verification — Triage Bugs via GitHub Issues
-
-A local code-memory MCP server is wired into the agent harness (`opencode.json`: `code-memory` →
-`dotnet run --project E:\uworxltd\CodeMemory\src\CodeMemory.Mcp\CodeMemory.Mcp.csproj`, i.e. the current working tree).
-When an MCP tool misbehaves — wrong results, cryptic errors, hangs, silent `[]` — treat it as a
-repo defect to triage, not something to work around in the task at hand:
-
-1. **Ping first** — `ping` returns indexing status and `version` (embeds the git hash); confirm
-   the report is against the current tree, not a stale published package.
-2. **Characterize** — rerun the failing call sequentially and concurrently. Corruption only in
-   parallel is a known hazard (`#127`: shared non-thread-safe `SqlQueryParser` singleton).
-3. **Search opened issues** — `gh issue list --repo khurram-uworx/CodeMemory`; if a matching
-   report exists, add the reproduction details as a comment instead of duplicating (precedent:
-   `#127` findings added as a comment after live re-reproduction).
-4. **Open a new issue when required** — `gh issue create --repo khurram-uworx/CodeMemory` with
-   the exact tool call, expected vs actual, ping version hash, and repro steps; record the number
-   in the plan's issues log (see Task Format). Precedent: `#128` (silent `{}` rows) filed at
-   discovery and fixed on the same branch that shipped `#120`.
-
-### MCP Server Lifecycle — Never Force-Kill the Process
-
-The running code-memory MCP server (`opencode.json`: `code-memory` → `dotnet run
---project E:\uworxltd\CodeMemory\src\CodeMemory.Mcp\CodeMemory.Mcp.csproj`) is the build of the core repo working tree
-and is already available — `ping` confirms it via `version` (embedded git hash). The harness does
-**not** lazily reload the server after a kill: if an agent force-kills the `dotnet` process, the
-`code-memory` tools become unavailable ("Unknown tool") until a human restarts the harness or
-resumes the session. Therefore:
-
-- **Never `Stop-Process` the code-memory MCP server.**
-- When the server must rebuild/re-index new code (e.g. after committing changes to the MCP tree),
-  **prompt the human to manually restart the harness / resume the session** — that relaunches
-  `dotnet run --project E:\uworxltd\CodeMemory\src\CodeMemory.Mcp\CodeMemory.Mcp.csproj` from the current tree and
-  starts a fresh index. Then poll `ping` until `indexingCompleted: true` before calling tools.
-
----
-
 ## Domain Boundaries
 
 Do not reinvent infrastructure. Prefer existing .NET and ecosystem primitives over custom solutions.
@@ -107,8 +71,7 @@ See ARCHITECTURE.md §Multi-Repo Architecture (AspNet). Key constraints:
 
 ## Non-Blocking Indexing & Ping Contract
 
-Both hosts index in the background:
-- **STDIO MCP** (`CodeMemory.Mcp`): `Task.Run` starts indexing before `host.RunAsync()`. MCP server accepts requests immediately.
+Indexing is non-blocking:
 - **ASP.NET** (`CodeMemory.AspNet`): `IndexingHostedService` (BackgroundService) initializes storage upfront, then indexes each repo sequentially. MCP endpoints are live immediately.
 
 The `ping` MCP tool returns:
@@ -280,5 +243,7 @@ MCP tools use three patterns — follow the one matching your return type:
 - **MCP tools:** `[McpServerToolType]` class → discovered via `WithToolsFromAssembly(...)`. Tool instances resolved through DI (constructor injection of singletons).
 - **Per-repo storage:** Bypasses DI — registered at runtime via `IServiceRegistry.Register(name, storage)` (thread-safe `ConcurrentDictionary` inside `ServiceRegistry`).
 - **Storage providers:** use `IServiceCollection` extension methods (`AddCodeMemoryInMemoryStorage`, etc.) or factory methods (`CreateInMemoryStorage`).
+
+
 
 

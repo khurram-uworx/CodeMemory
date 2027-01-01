@@ -1,7 +1,7 @@
 # CodeMemory — Container
 
 > ASP.NET host/product for CodeMemory (dashboard + MCP HTTP endpoints).
-> The core library/stdio MCP/npm package live in [uworxltd/CodeMemory](https://github.com/uworxltd/CodeMemory); this image consumes core as NuGet `CodeMemory 0.8.2`.
+> The core library lives in [uworxltd/CodeMemory](https://github.com/uworxltd/CodeMemory); this image consumes core as NuGet `CodeMemory 0.8.2`.
 
 ## Quick Start
 
@@ -99,3 +99,4 @@ See [docker-compose.yml](https://github.com/khurram-uworx/CodeMemory/blob/main/d
 ## License
 
 MIT
+
