@@ -1,14 +1,18 @@
 # SPLIT-1 — Copy core slice into the new company repo
 
-Status: ready to execute once the target repo exists.
+Status: complete (copied/reviewed/checked in).
+
+- Target repo: `uworxltd/CodeMemory` (https://github.com/uworxltd/CodeMemory), local `E:\uworxltd\CodeMemory`
+- Handoff commit: `f7dfc635451599d95f73a70e89770dc92392dd68` (short `f7dfc63`)
+- Source baseline: `khurram-uworx/CodeMemory` @ `0c0ea31`
 Run this in a session pointed at the **new core repo** (with this repo available as the source to copy from).
 Parent plan: `docs/plan/SPLIT.md`.
 
 ## Pre-reqs (manual, by owner)
 
-- [ ] Company/foundation repo created: `<COMPANY_ORG>/<CORE_REPO>` (record in `docs/plan/SPLIT.md` open decisions).
-- [ ] Decisions made: keep/rename package IDs + npm scope + branding; copy-only vs history-preserving extraction.
-- [ ] This source repo is at the desired baseline commit (clean working tree, CI green).
+- [x] Company/foundation repo created: `uworxltd/CodeMemory` (https://github.com/uworxltd/CodeMemory), checked out to `E:\uworxltd\CodeMemory`.
+- [ ] Decisions confirmed: keep/rename package IDs + npm scope + branding; copy-only vs history-preserving extraction. (Default being applied for this copy pass: keep IDs/names/scope/`uWorx` metadata, update repo URLs to `uworxltd/CodeMemory`, copy-only.)
+- [x] Source repo available: `E:\khurram-uworx\CodeMemory` (baseline commit to record at handoff).
 
 ## Goal
 
@@ -85,3 +89,4 @@ Copy these from `E:\khurram-uworx\CodeMemory` (source) into the new repo root (a
 
 - **History-preserving alternative (optional):** instead of copy, use `git filter-repo` / `git subtree split` to keep blame/history, then do the rewiring commits on top. Pick this only if history continuity matters more than a clean import.
 - **Versioning:** prefer an explicit first coordinated release (e.g. bump to next semver) so Repo B can switch to a real NuGet version.
+

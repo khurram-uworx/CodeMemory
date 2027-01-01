@@ -71,9 +71,13 @@ Opinionated hosted product built on top of core:
 
 ## Open decisions (fill in before/during SPLIT-1)
 
-- Destination: `<COMPANY_ORG>/<CORE_REPO>` = __________________
-- Keep package IDs/names (`CodeMemory`, `code-memory` dotnet tool, `@uworx/code-memory`) or rename? = __________________
-- Keep `uWorx`/author metadata or rebrand? = __________________
-- Copy-only (default) or history-preserving extraction (`git filter-repo` / `git subtree split`)? = __________________
-- Versioning scheme after split (independent semver per repo) + first coordinated release version = __________________
-- Which ADRs/docs are "core" vs "host" (confirm during SPLIT-1 review) = __________________
+- Destination: `<COMPANY_ORG>/<CORE_REPO>` = `uworxltd/CodeMemory` (https://github.com/uworxltd/CodeMemory), local checkout `E:\uworxltd\CodeMemory`
+- Source baseline (this repo): `khurram-uworx/CodeMemory` @ `0c0ea31` (local working tree also contains uncommitted SPLIT plan docs)
+- SPLIT-1 handoff: core slice copied/reviewed/checked in at `uworxltd/CodeMemory` @ `f7dfc635451599d95f73a70e89770dc92392dd68` (short `f7dfc63`)
+- Keep package IDs/names (`CodeMemory`, `code-memory` dotnet tool, `@uworx/code-memory`) or rename? = **default for SPLIT-1 copy: keep IDs/names** (least breaking); confirm before publish
+- Keep `uWorx`/author metadata or rebrand? = **default for SPLIT-1 copy: keep existing `uWorx`/author/copyright metadata**, update repo URLs to `uworxltd/CodeMemory`; confirm before publish
+- Copy-only (default) or history-preserving extraction (`git filter-repo` / `git subtree split`)? = **copy-only** (review/check-in), as agreed
+- Versioning scheme after split (independent semver per repo) + first coordinated release version = TBD (recommend first coordinated bump so Repo B can consume a published NuGet)
+- Which ADRs/docs are "core" vs "host" (confirm during SPLIT-1 review) = carried `Library-Embeddings-01.md` as core; left host/web/storage ADRs (`Library-Storage-PgVector-01`, `Observability-01` review, `Web-LocalMetrics-01`, `Web-Storage-EF-01`) for Repo B unless confirmed core
+
+

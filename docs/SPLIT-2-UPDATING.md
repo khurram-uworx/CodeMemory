@@ -6,7 +6,7 @@ Parent plan: `docs/plan/SPLIT.md`. Prerequisite: `docs/SPLIT-1-COPY.md`.
 
 ## Pre-reqs
 
-- [ ] SPLIT-1 completed: core repo exists, reviewed, and checked in (`<COMPANY_ORG>/<CORE_REPO>` @ `<sha>` recorded in `docs/plan/SPLIT.md`).
+- [x] SPLIT-1 completed: core repo exists, reviewed, and checked in (`uworxltd/CodeMemory`, https://github.com/uworxltd/CodeMemory, local `E:\uworxltd\CodeMemory`) @ `f7dfc635451599d95f73a70e89770dc92392dd68` (`f7dfc63`).
 - [ ] Core release/package available to consume (NuGet `CodeMemory` version decided/published) OR a deliberate temporary feed/reference strategy agreed. (Preferred: consume a published NuGet version.)
 - [ ] Decision recorded: package IDs/names kept or renamed; npm scope ownership clarified.
 - [ ] This repo on a clean working tree.
@@ -53,3 +53,4 @@ Remove the core/MCP/npm slice that now lives in the core repo, and make this rep
 
 - Do SPLIT-2 on a branch/PR; keep the last pre-split commit/tag easy to reference.
 - If the core package is not yet published, pause here (do not merge a broken host build). The safe gating condition is: "host solution restores and builds against the chosen core version."
+
