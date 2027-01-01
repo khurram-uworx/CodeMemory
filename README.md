@@ -60,7 +60,7 @@ Instead of searching code, CodeMemory enables **understanding codebases**.
 
 All tools return structured JSON. No freeform prompts, no chat.
 
-## Packages
+## Core packages (from `uworxltd/CodeMemory`)
 
 - [![Npm](https://badgen.net/npm/v/@uworx/code-memory)](https://npmjs.com/package/@uworx/code-memory)
 - [![NuGet](https://img.shields.io/nuget/v/CodeMemory)](https://www.nuget.org/packages/CodeMemory)
@@ -104,7 +104,7 @@ Features:
 
 Each repo gets its own MCP endpoint at `http://localhost:4792/api/mcp/{repoName}`.
 
-> **For agents:** Indexing is non-blocking in both hosts. Poll the `ping` tool until `indexingCompleted` is `true` before calling other tools, or results will be empty/partial.
+> **For agents:** Indexing is non-blocking. Poll the `ping` tool until `indexingCompleted` is `true` before calling other tools, or results will be empty/partial.
 
 ## Requirements
 
