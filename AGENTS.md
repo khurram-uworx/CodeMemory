@@ -40,7 +40,7 @@ repo defect to triage, not something to work around in the task at hand:
 ### MCP Server Lifecycle — Never Force-Kill the Process
 
 The running code-memory MCP server (`opencode.json`: `code-memory` → `dotnet run
---project .\src\CodeMemory.Mcp\CodeMemory.Mcp.csproj`) is the build of the current working tree
+--project E:\uworxltd\CodeMemory\src\CodeMemory.Mcp\CodeMemory.Mcp.csproj`) is the build of the core repo working tree
 and is already available — `ping` confirms it via `version` (embedded git hash). The harness does
 **not** lazily reload the server after a kill: if an agent force-kills the `dotnet` process, the
 `code-memory` tools become unavailable ("Unknown tool") until a human restarts the harness or

@@ -69,20 +69,19 @@ All tools return structured JSON. No freeform prompts, no chat.
 
 ### STDIO MCP
 
-Define the MCP tool in your agent's configuration:
+Define the MCP tool in your agent's configuration (core server from [`uworxltd/CodeMemory`](https://github.com/uworxltd/CodeMemory)):
 
 ```json
   "CodeMemory": {
     "type": "stdio",
-    "command": "dotnet",
-    "args": ["run", "--project", "src/CodeMemory.Mcp/CodeMemory.Mcp.csproj"]
+    "command": "npx",
+    "args": ["-y", "@uworx/code-memory"]
   }
 ```
 
-> **Tip:** Prefer a zero-install option? Use the npm package (no .NET SDK required):
-> `npx -y @uworx/code-memory`
+> Or run from the core repo source: `dotnet run --project E:/uworxltd/CodeMemory/src/CodeMemory.Mcp/CodeMemory.Mcp.csproj`
 >
-> See the [package docs](packages/code-memory/README.md) for multi-repo configuration and all available options.
+> See the [core package docs](https://github.com/uworxltd/CodeMemory/tree/main/packages/code-memory) for multi-repo configuration and all available options.
 
 ### ASP.NET host
 
