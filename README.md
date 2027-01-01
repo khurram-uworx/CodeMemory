@@ -1,5 +1,8 @@
 # CodeMemory
 
+> **This repo is the CodeMemory ASP.NET host/product** (dashboard, multi-repo, EF/pgvector/sqlserver, Aspire). The core library, stdio MCP server, and npm package now live in [uworxltd/CodeMemory](https://github.com/uworxltd/CodeMemory) (consumed here as NuGet CodeMemory).
+
+
 > Local-first repository intelligence engine exposed via the Model Context Protocol (MCP).
 > Build a persistent semantic memory layer over any codebase.
 

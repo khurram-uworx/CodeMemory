@@ -21,7 +21,7 @@ Engineering constraints and implementation guidance for AI coding agents contrib
 ### MCP Server Verification — Triage Bugs via GitHub Issues
 
 A local code-memory MCP server is wired into the agent harness (`opencode.json`: `code-memory` →
-`dotnet run --project .\src\CodeMemory.Mcp\CodeMemory.Mcp.csproj`, i.e. the current working tree).
+`dotnet run --project E:\uworxltd\CodeMemory\src\CodeMemory.Mcp\CodeMemory.Mcp.csproj`, i.e. the current working tree).
 When an MCP tool misbehaves — wrong results, cryptic errors, hangs, silent `[]` — treat it as a
 repo defect to triage, not something to work around in the task at hand:
 
@@ -49,7 +49,7 @@ resumes the session. Therefore:
 - **Never `Stop-Process` the code-memory MCP server.**
 - When the server must rebuild/re-index new code (e.g. after committing changes to the MCP tree),
   **prompt the human to manually restart the harness / resume the session** — that relaunches
-  `dotnet run --project .\src\CodeMemory.Mcp\CodeMemory.Mcp.csproj` from the current tree and
+  `dotnet run --project E:\uworxltd\CodeMemory\src\CodeMemory.Mcp\CodeMemory.Mcp.csproj` from the current tree and
   starts a fresh index. Then poll `ping` until `indexingCompleted: true` before calling tools.
 
 ---
@@ -280,4 +280,5 @@ MCP tools use three patterns — follow the one matching your return type:
 - **MCP tools:** `[McpServerToolType]` class → discovered via `WithToolsFromAssembly(...)`. Tool instances resolved through DI (constructor injection of singletons).
 - **Per-repo storage:** Bypasses DI — registered at runtime via `IServiceRegistry.Register(name, storage)` (thread-safe `ConcurrentDictionary` inside `ServiceRegistry`).
 - **Storage providers:** use `IServiceCollection` extension methods (`AddCodeMemoryInMemoryStorage`, etc.) or factory methods (`CreateInMemoryStorage`).
+
 
