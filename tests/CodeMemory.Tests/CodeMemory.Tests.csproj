@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -9,18 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\src\CodeMemory.Mcp\CodeMemoryInitService.cs" Link="Includes\CodeMemoryInitService.cs" />
-    <Compile Include="..\..\src\CodeMemory.Mcp\SqlQuery\CollectionRegistry.cs" Link="Includes\CollectionRegistry.cs" />
-    <Compile Include="..\..\src\CodeMemory.Mcp\SqlQuery\ParseErrorFormatter.cs" Link="Includes\ParseErrorFormatter.cs" />
-    <Compile Include="..\..\src\CodeMemory.Mcp\SqlQuery\SqlExpressionBuilder.cs" Link="Includes\SqlExpressionBuilder.cs" />
-    <Compile Include="..\..\src\CodeMemory.Mcp\SqlQuery\SqlQueryJoinTooLargeException.cs" Link="Includes\SqlQueryJoinTooLargeException.cs" />
-    <Compile Include="..\..\src\CodeMemory.Mcp\SqlQuery\SqlQueryService.cs" Link="Includes\SqlQueryService.cs" />
-    <Compile Include="..\..\src\CodeMemory.Mcp\SqlQuery\SqlQueryValidator.cs" Link="Includes\SqlQueryValidator.cs" />
-    <Compile Include="..\..\src\CodeMemory.Mcp\SqlQuery\TableSchemaProvider.cs" Link="Includes\TableSchemaProvider.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <PackageReference Include="CodeMemory" Version="0.8.2" />
     <PackageReference Include="coverlet.collector" Version="10.1.1">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -47,12 +37,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Includes\" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\..\src\CodeMemory.AspNet\CodeMemory.AspNet.csproj" />
-    <ProjectReference Include="..\..\src\CodeMemory\CodeMemory.csproj" />
   </ItemGroup>
 
 </Project>
+

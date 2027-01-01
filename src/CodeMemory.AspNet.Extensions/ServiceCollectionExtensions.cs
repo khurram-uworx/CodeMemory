@@ -25,8 +25,8 @@ public static class ServiceCollectionExtensions
             var config = sp.GetRequiredService<IConfiguration>();
             var logger = sp.GetRequiredService<ILogger<BertOnnxEmbeddingGenerator>>();
 
-            var intraOpThreads = config.GetValue<int>("Embedding:OnnxIntraOpThreads", 1);
-            var inferenceBatchSize = config.GetValue<int>("Embedding:OnnxInferenceBatchSize", 32);
+            var intraOpThreads = int.TryParse(config["Embedding:OnnxIntraOpThreads"], out var iot) ? iot : 1;
+            var inferenceBatchSize = int.TryParse(config["Embedding:OnnxInferenceBatchSize"], out var ibs) ? ibs : 32;
 
             return new BertOnnxEmbeddingGenerator(modelPath, vocabPath, logger, intraOpThreads, inferenceBatchSize);
         });

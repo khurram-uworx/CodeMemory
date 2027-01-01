@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\CodeMemory\CodeMemory.csproj" />
+    <PackageReference Include="CodeMemory" Version="0.8.2" />
   </ItemGroup>
 
   <ItemGroup>
@@ -20,3 +20,5 @@
   </ItemGroup>
 
 </Project>
+
+
